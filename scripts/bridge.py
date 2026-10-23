@@ -1,7 +1,15 @@
+import os
+import sys
 import json
-import socket
 import requests
 import paho.mqtt.client as mqtt
+
+# Ensure scripts dir is in sys.path
+SCRIPTS_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, SCRIPTS_DIR)
+
+from net_utils import get_device_ip, print_network_banner
 
 # ANSI Colors
 C_RED = "\033[91m"
@@ -10,16 +18,9 @@ C_GREEN = "\033[92m"
 C_BOLD = "\033[1m"
 C_RESET = "\033[0m"
 
-# Local host IP for external visibility
-try:
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.connect(("8.8.8.8", 80))
-    LOCAL_IP = s.getsockname()[0]
-    s.close()
-except Exception:
-    LOCAL_IP = "127.0.0.1"
-
-CSE = "http://127.0.0.1:7579/Mobius"   # Real oneM2M IN-CSE endpoint (HTTP baseline)
+# Auto-detect device network IP
+HOST_IP = sys.argv[1] if len(sys.argv) > 1 else get_device_ip()
+CSE = "http://127.0.0.1:7579/Mobius"   # Local oneM2M IN-CSE endpoint
 
 def post_cin(device, payload):
     # Insecure baseline: Forged Originator allowed without authentication
@@ -56,15 +57,11 @@ def on_message(client, userdata, msg):
         print(f"[Bridge Parse Error] {e}", flush=True)
 
 if __name__ == "__main__":
-    print("="*75, flush=True)
-    print("   TIER 2: MQTT-TO-MOBIUS HTTP BRIDGE", flush=True)
-    print(f"   Listening on: {LOCAL_IP}:1883 (campus/+/telemetry)", flush=True)
-    print(f"   Forwarding to: {CSE}/<device>/telemetry", flush=True)
-    print("="*75, flush=True)
+    print_network_banner("Tier 2: MQTT-to-Mobius HTTP Bridge")
     
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="bridge")
     c.on_message = on_message
     c.connect("127.0.0.1", 1883)
     c.subscribe("campus/+/telemetry")
-    print("[Bridge] Successfully connected to broker. Awaiting incoming messages...\n", flush=True)
+    print(f"[Bridge] Subscribed to campus/+/telemetry on broker. Forwarding to Mobius...\n", flush=True)
     c.loop_forever()

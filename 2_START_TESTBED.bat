@@ -9,6 +9,9 @@ echo ===========================================================================
 echo     IIB20804 IOT APPLICATION SECURITY - 3-TIER TESTBED LAUNCHER
 echo ===============================================================================
 echo.
+
+python -c "import sys; sys.path.insert(0, r'%~dp0scripts'); import net_utils; net_utils.print_network_banner('Dynamic Local Testbed')"
+
 echo [1/4] Checking and freeing Port 7579 from stale processes...
 netstat -ano | findstr ":7579" | findstr "LISTENING" >nul
 if %errorlevel%==0 (

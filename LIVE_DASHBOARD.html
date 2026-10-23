@@ -33,7 +33,7 @@
             justify-content: center;
             align-items: center;
             gap: 10px;
-            margin-bottom: 25px;
+            margin-bottom: 12px;
             background: #1e293b;
             padding: 10px 20px;
             border-radius: 8px;
@@ -51,6 +51,8 @@
             font-family: monospace;
             font-weight: bold;
             font-size: 1rem;
+            width: 160px;
+            text-align: center;
         }
         .ip-bar button {
             background: #0284c7;
@@ -63,6 +65,18 @@
         }
         .ip-bar button:hover {
             background: #0369a1;
+        }
+        .ip-bar button.sec-btn {
+            background: #334155;
+        }
+        .ip-bar button.sec-btn:hover {
+            background: #475569;
+        }
+        .ip-note {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 25px;
         }
         .alert-banner {
             display: none;
@@ -183,7 +197,6 @@
         .status-dot.danger {
             background-color: #ef4444;
         }
-        /* Log table */
         .log-section {
             background: #1e293b;
             border-radius: 12px;
@@ -240,7 +253,9 @@
             <input type="text" id="host-input" value="127.0.0.1">
             <span>Port: 7579</span>
             <button onclick="updateHost()">Set IP</button>
+            <button class="sec-btn" onclick="setLocalhost()">Localhost</button>
         </div>
+        <p class="ip-note">Dynamic IP: If monitoring from another device on the same network, enter the target host's IP address above.</p>
 
         <div class="alert-banner" id="global-alert">
             🚨 SECURITY BREACH: UNAUTHORIZED SENSOR INJECTION DETECTED (TEMPERING ACTIVE)!
@@ -313,12 +328,20 @@
     </div>
 
     <script>
-        let host = window.location.hostname || "127.0.0.1";
+        let savedHost = localStorage.getItem("iot_target_host");
+        let host = savedHost || window.location.hostname || "127.0.0.1";
         if (host === "") host = "127.0.0.1";
         document.getElementById("host-input").value = host;
 
         function updateHost() {
             host = document.getElementById("host-input").value.trim();
+            localStorage.setItem("iot_target_host", host);
+        }
+
+        function setLocalhost() {
+            host = "127.0.0.1";
+            document.getElementById("host-input").value = host;
+            localStorage.setItem("iot_target_host", host);
         }
 
         const loggedEvents = new Set();
@@ -352,7 +375,7 @@
                     badgeEl.innerText = new Date().toLocaleTimeString();
                     document.getElementById(rawId).innerText = JSON.stringify(con);
 
-                    // Check if compromised (e.g. temp >= 50 or status indicating attack)
+                    // Check if compromised
                     const isAttacked = (parseFloat(temp) >= 50.0 || parseFloat(temp) <= 0.0 || String(status).includes("HIJACKED") || String(status).includes("HACKED") || String(status).includes("EXPLOITED") || con.attacker);
 
                     if (isAttacked) {
@@ -364,7 +387,6 @@
                         statusEl.innerText = `🚨 HIJACKED BY ATTACKER: ${status}`;
                         document.getElementById("global-alert").style.display = "block";
 
-                        // Log to Incident table if new reading ID
                         const eventKey = `${cin.ri}_${temp}`;
                         if (!loggedEvents.has(eventKey)) {
                             loggedEvents.add(eventKey);
