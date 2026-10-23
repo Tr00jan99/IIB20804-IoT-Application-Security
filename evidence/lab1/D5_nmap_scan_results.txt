@@ -1,0 +1,12 @@
+Starting Nmap 7.80 ( https://nmap.org ) at 2026-10-20 14:42 Malay Peninsula Standard Time
+Skipping SYN Stealth Scan against localhost (127.0.0.1) because Windows does not support scanning your own machine (localhost) this way.
+Nmap scan report for localhost (127.0.0.1)
+Host is up.
+
+PORT     STATE   SERVICE VERSION
+1883/tcp unknown mqtt
+3306/tcp unknown mysql
+7579/tcp unknown unknown
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 7.32 seconds

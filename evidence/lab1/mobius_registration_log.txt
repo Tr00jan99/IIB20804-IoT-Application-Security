@@ -1,0 +1,4 @@
+AE sensor01: Status 201, RSC: 2001
+Container sensor01/telemetry: Status 201, RSC: 2001
+AE sensor02: Status 201, RSC: 2001
+Container sensor02/telemetry: Status 201, RSC: 2001

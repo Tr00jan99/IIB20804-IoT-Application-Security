@@ -1,0 +1,6 @@
+D1 Eavesdropping: Attacker successfully subscribed to '#' anonymously and intercepted telemetry.
+D2 Sniffing: Plaintext MQTT packets exposed entire JSON sensor data without TLS.
+D3 Injection: Attacker injected temp: 99.9 fake reading without authentication, accepted into Mobius.
+D4 Spoofed Originator: Mobius accepted Chacker with RSC 2001 without Access Control Policies (ACP).
+D5 Service Discovery: Nmap identified open ports 1883 (Mosquitto), 3306 (MySQL), and 7579 (Mobius HTTP).
+D6 Credential Hunting: Plaintext passwords and unauthenticated identities found across configs and source code.

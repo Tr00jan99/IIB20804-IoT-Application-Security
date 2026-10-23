@@ -1,0 +1,1 @@
+campus/sensor01/telemetry: {"device": "sensor01", "temp": 25.0, "hum": 60, "note": "eavesdrop test"}

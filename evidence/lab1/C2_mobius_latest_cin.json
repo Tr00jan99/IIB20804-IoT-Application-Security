@@ -1,0 +1,74 @@
+{
+  "sensor01": {
+    "status_code": 200,
+    "headers": {
+      "X-Powered-By": "Express",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "Origin, X-Requested-With, Content-Type, X-M2M-RI, X-M2M-RVI, X-M2M-RSC, Accept, X-M2M-Origin, Locale",
+      "X-M2M-RI": "rq-la-sensor01",
+      "X-M2M-RVI": "3",
+      "Content-Type": "application/json; charset=utf-8",
+      "X-M2M-RSC": "2000",
+      "Date": "Tue, 20 Oct 2026 06:41:13 GMT",
+      "Connection": "keep-alive",
+      "Keep-Alive": "timeout=5",
+      "Content-Length": "289"
+    },
+    "body": {
+      "m2m:cin": {
+        "pi": "3-2026102006400544900gro000",
+        "ri": "4-2026102006410504800gro000",
+        "ty": 4,
+        "ct": "20261020T064105",
+        "st": 2,
+        "rn": "4-20261020064105048011000",
+        "lt": "20261020T064105",
+        "et": "20991231T235959",
+        "cs": 58,
+        "cr": "Csensor01",
+        "con": {
+          "device": "sensor01",
+          "temp": 26.8,
+          "hum": 61,
+          "ts": 1792478466
+        }
+      }
+    }
+  },
+  "sensor02": {
+    "status_code": 200,
+    "headers": {
+      "X-Powered-By": "Express",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "Origin, X-Requested-With, Content-Type, X-M2M-RI, X-M2M-RVI, X-M2M-RSC, Accept, X-M2M-Origin, Locale",
+      "X-M2M-RI": "rq-la-sensor02",
+      "X-M2M-RVI": "3",
+      "Content-Type": "application/json; charset=utf-8",
+      "X-M2M-RSC": "2000",
+      "Date": "Tue, 20 Oct 2026 06:41:13 GMT",
+      "Connection": "keep-alive",
+      "Keep-Alive": "timeout=5",
+      "Content-Length": "289"
+    },
+    "body": {
+      "m2m:cin": {
+        "pi": "3-2026102006400547400gro000",
+        "ri": "4-2026102006410704800gro000",
+        "ty": 4,
+        "ct": "20261020T064107",
+        "st": 2,
+        "rn": "4-20261020064107048011000",
+        "lt": "20261020T064107",
+        "et": "20991231T235959",
+        "cs": 58,
+        "cr": "Csensor02",
+        "con": {
+          "device": "sensor02",
+          "temp": 28.4,
+          "hum": 69,
+          "ts": 1792478466
+        }
+      }
+    }
+  }
+}

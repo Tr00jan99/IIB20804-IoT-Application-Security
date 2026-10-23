@@ -1,0 +1,13 @@
+Decoded MQTT PUBLISH Packets from PCAP:
+Frame #82 | Topic: campus/sensor01/telemetry | Payload: {"device": "sensor01", "temp": 26.5, "hum": 62, "ts": 1792478461}
+Frame #84 | Topic: campus/sensor01/telemetry | Payload: {"device": "sensor01", "temp": 26.5, "hum": 62, "ts": 1792478461}
+Frame #86 | Topic: campus/sensor01/telemetry | Payload: {"device": "sensor01", "temp": 26.5, "hum": 62, "ts": 1792478461}
+Frame #90 | Topic: campus/sensor02/telemetry | Payload: {"device": "sensor02", "temp": 28.1, "hum": 70, "ts": 1792478461}
+Frame #92 | Topic: campus/sensor02/telemetry | Payload: {"device": "sensor02", "temp": 28.1, "hum": 70, "ts": 1792478461}
+Frame #94 | Topic: campus/sensor02/telemetry | Payload: {"device": "sensor02", "temp": 28.1, "hum": 70, "ts": 1792478461}
+Frame #98 | Topic: campus/sensor01/telemetry | Payload: {"device": "sensor01", "temp": 26.8, "hum": 61, "ts": 1792478466}
+Frame #100 | Topic: campus/sensor01/telemetry | Payload: {"device": "sensor01", "temp": 26.8, "hum": 61, "ts": 1792478466}
+Frame #102 | Topic: campus/sensor01/telemetry | Payload: {"device": "sensor01", "temp": 26.8, "hum": 61, "ts": 1792478466}
+Frame #106 | Topic: campus/sensor02/telemetry | Payload: {"device": "sensor02", "temp": 28.4, "hum": 69, "ts": 1792478466}
+Frame #108 | Topic: campus/sensor02/telemetry | Payload: {"device": "sensor02", "temp": 28.4, "hum": 69, "ts": 1792478466}
+Frame #110 | Topic: campus/sensor02/telemetry | Payload: {"device": "sensor02", "temp": 28.4, "hum": 69, "ts": 1792478466}
