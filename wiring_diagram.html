@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IoT Carbon Monoxide Monitoring - 2-Wire Buzzer (I/O & GND)</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: #151d30;
+      --border: #23304c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --green: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+    }
+    header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--border);
+      padding: 24px 32px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    h1 { font-size: 1.5rem; color: #fff; margin-bottom: 4px; }
+    p.sub { color: var(--accent); font-size: 0.95rem; font-weight: 500; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 6px 14px;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .diagram-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      margin-bottom: 24px;
+    }
+    .diagram-container {
+      width: 100%;
+      overflow-x: auto;
+      background: #0b0f19;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      padding: 10px;
+    }
+    .diagram-container object {
+      width: 100%;
+      height: auto;
+      min-width: 950px;
+      display: block;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: rgba(15, 23, 42, 0.6);
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .dot-red { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .dot-yellow { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+    .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    button.btn {
+      background: #0284c7;
+      color: white;
+      border: none;
+      padding: 10px 18px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button.btn:hover { background: #0369a1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Campus Facilities IoT Hazardous Carbon Monoxide (CO) Monitoring System</h1>
+        <p class="sub">2-Wire Buzzer Architecture (Signal on I/O Pin &amp; GND)</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="badge">I/O &amp; GND Edition</span>
+        <button class="btn" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+    </header>
+
+    <div class="diagram-card">
+      <div class="diagram-container">
+        <object data="wiring_diagram.svg" type="image/svg+xml" style="width:100%; display:block;"></object>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Card 1: Hardware Pinout Table -->
+      <div class="card">
+        <h2>Hardware Pin Connections</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Component Pin</th>
+              <th>ESP32 DevKit Pin</th>
+              <th>Wire Color</th>
+              <th>Function</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>MQ-7 VCC</strong></td>
+              <td><strong>VIN (5V)</strong></td>
+              <td><span style="color:#ef4444; font-weight:bold;">Red</span></td>
+              <td>5V power supply for internal heating coil</td>
+            </tr>
+            <tr>
+              <td><strong>MQ-7 GND</strong></td>
+              <td><strong>GND</strong></td>
+              <td><span style="color:#94a3b8; font-weight:bold;">Black</span></td>
+              <td>Common system ground</td>
+            </tr>
+            <tr>
+              <td><strong>MQ-7 AO</strong></td>
+              <td><strong>GPIO 34 (ADC1)</strong></td>
+              <td><span style="color:#f59e0b; font-weight:bold;">Orange</span></td>
+              <td>Analog Carbon Monoxide (CO) voltage signal</td>
+            </tr>
+            <tr>
+              <td><strong>MQ-7 DO</strong></td>
+              <td><em>Not Connected</em></td>
+              <td>—</td>
+              <td>Leave unconnected (NC)</td>
+            </tr>
+            <tr>
+              <td><strong>Traffic Light 'R'</strong></td>
+              <td><strong>GPIO 26</strong></td>
+              <td><span style="color:#ef4444; font-weight:bold;">Red</span></td>
+              <td>Red LED: Dangerous CO Gas Leak Alarm</td>
+            </tr>
+            <tr>
+              <td><strong>Traffic Light 'Y'</strong></td>
+              <td><strong>GPIO 25</strong></td>
+              <td><span style="color:#eab308; font-weight:bold;">Yellow</span></td>
+              <td>Yellow LED: Warning Zone (~1276)</td>
+            </tr>
+            <tr>
+              <td><strong>Traffic Light 'G'</strong></td>
+              <td><strong>GPIO 27</strong></td>
+              <td><span style="color:#22c55e; font-weight:bold;">Green</span></td>
+              <td>Green LED: Normal / Safe Air Quality (1300+)</td>
+            </tr>
+            <tr>
+              <td><strong>Traffic Light GND</strong></td>
+              <td><strong>GND</strong></td>
+              <td><span style="color:#94a3b8; font-weight:bold;">Black</span></td>
+              <td>Module common ground</td>
+            </tr>
+            <tr>
+              <td><strong>Buzzer I/O</strong></td>
+              <td><strong>GPIO 32</strong></td>
+              <td><span style="color:#f59e0b; font-weight:bold;">Yellow/Orange</span></td>
+              <td>Signal drive: HIGH (3.3V) = Sound | LOW (0V) = Silent</td>
+            </tr>
+            <tr>
+              <td><strong>Buzzer GND</strong></td>
+              <td><strong>GND</strong></td>
+              <td><span style="color:#94a3b8; font-weight:bold;">Black</span></td>
+              <td>Buzzer ground return</td>
+            </tr>
+            <tr>
+              <td><strong>Buzzer VCC</strong></td>
+              <td><em>Not Connected</em></td>
+              <td>—</td>
+              <td>Discarded / Tak pakai</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Card 2: System Operating States -->
+      <div class="card">
+        <h2>Custom Threshold Actuation Matrix</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Operating State</th>
+              <th>Traffic Light Indicator</th>
+              <th>Buzzer (I/O @ GPIO 32)</th>
+              <th>Criteria</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Merah (Warning/Alarm)</strong></td>
+              <td><span class="dot dot-red"></span><strong>RED (GPIO 26)</strong></td>
+              <td><strong>ON (HIGH Pulse BEEP)</strong></td>
+              <td>ADC &ge; 1200 (Bahaya Gas)</td>
+            </tr>
+            <tr>
+              <td><strong>2. Kuning (Amaran)</strong></td>
+              <td><span class="dot dot-yellow"></span><strong>YELLOW (GPIO 25)</strong></td>
+              <td>OFF (LOW Muted)</td>
+              <td>900 &le; ADC &le; 1100 (Zon Kuning)</td>
+            </tr>
+            <tr>
+              <td><strong>3. Hijau (Selamat)</strong></td>
+              <td><span class="dot dot-green"></span><strong>GREEN (GPIO 27)</strong></td>
+              <td>OFF (LOW Muted)</td>
+              <td>600 &le; ADC &le; 800 (Udara Normal)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top:16px; background:#0f172a; padding:12px; border-radius:6px; border:1px solid #334155; font-size:0.86rem; color:var(--muted);">
+          <strong style="color:#38bdf8;">Sambungan Buzzer 2-Wayar:</strong> Menggunakan pin <strong>I/O (ke GPIO 32)</strong> dan <strong>GND (ke GND)</strong> sahaja tanpa pin VCC. Isyarat GPIO 32 HIGH (3.3V) membunyikan buzzer, manakala LOW (0V) mematikan buzzer sepenuhnya.
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

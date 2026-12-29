@@ -1,0 +1,427 @@
+[
+  {
+    "id": "tab-grp3-secmon",
+    "type": "tab",
+    "label": "grp3 IoT Security Centre",
+    "disabled": false,
+    "info": "Lab 7 security event ingestion, rule-based + statistical detection, and InfluxDB storage for Campus Gas Monitoring System (grp3)."
+  },
+  {
+    "id": "cfg-tls-dashboard",
+    "type": "tls-config",
+    "name": "grp3-dashboard-mTLS",
+    "cert": "/pki/dashboard.crt",
+    "key": "/pki/dashboard.key",
+    "ca": "/pki/ca.crt",
+    "certname": "",
+    "keyname": "",
+    "caname": "",
+    "servername": "gw.grp3.lab",
+    "verifyservercert": true,
+    "alpnprotocol": "",
+    "uselocalfiles": true
+  },
+  {
+    "id": "cfg-mqtt-gw",
+    "type": "mqtt-broker",
+    "name": "gw.grp3.lab (mTLS 8883)",
+    "broker": "gw.grp3.lab",
+    "port": "8883",
+    "tls": "cfg-tls-dashboard",
+    "clientid": "dashboard-nodered",
+    "autoConnect": true,
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "closeQos": "0",
+    "closePayload": "",
+    "willTopic": "",
+    "willQos": "0",
+    "willPayload": ""
+  },
+  {
+    "id": "cfg-influx-grp3",
+    "type": "influxdb",
+    "hostname": "influxdb",
+    "port": "8086",
+    "protocol": "http",
+    "database": "security",
+    "name": "InfluxDB v2 (grp3/security)",
+    "usetls": false,
+    "tls": "",
+    "influxdbVersion": "2.0",
+    "url": "http://influxdb:8086",
+    "timeout": "10",
+    "rejectUnauthorized": true
+  },
+  {
+    "id": "n-f1-mqtt",
+    "type": "mqtt in",
+    "z": "tab-grp3-secmon",
+    "name": "F1: secmon/+/events (mTLS)",
+    "topic": "secmon/+/events",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "cfg-mqtt-gw",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 160,
+    "y": 80,
+    "wires": [
+      [
+        "n-f1-norm"
+      ]
+    ]
+  },
+  {
+    "id": "n-f1-norm",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "normalise-gw",
+    "func": "const e = msg.payload;\nif (!e || !e.type) return null;\nmsg.event = {\n    type: e.type,\n    source: e.src || e.host || \"ubunturaVM\",\n    identity: e.id || \"none\",\n    detail: e.raw || JSON.stringify(e)\n};\nlet f2bAlert = null;\nif (e.type === \"f2b_ban\") {\n    f2bAlert = {\n        alert: {\n            severity: \"high\",\n            rule: \"fail2ban-ssh-ban\",\n            source: e.src || e.host,\n            detail: \"fail2ban banned SSH attacker \" + (e.src || \"unknown\")\n        }\n    };\n}\nreturn [msg, f2bAlert];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 80,
+    "wires": [
+      [
+        "n-to-influx",
+        "n-bruteforce"
+      ],
+      [
+        "n-alert-out"
+      ]
+    ]
+  },
+  {
+    "id": "n-f2-tail",
+    "type": "tail",
+    "z": "tab-grp3-secmon",
+    "name": "F2: /logs/nginx/onem2m.json",
+    "filetype": "text",
+    "split": "[\\r]{0,1}\\n",
+    "filename": "/logs/nginx/onem2m.json",
+    "inputs": 0,
+    "x": 160,
+    "y": 170,
+    "wires": [
+      [
+        "n-f2-classify"
+      ]
+    ]
+  },
+  {
+    "id": "n-f2-classify",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "classify-cse",
+    "func": "let e;\ntry { e = JSON.parse(msg.payload); } catch (err) { return null; }\nlet type = null;\nif (e.status === 400 && !e.cn)                     type = \"tls_no_client_cert\";\nelse if (e.status === 403 && !e.rsc)               type = \"cse_origin_mismatch\";\nelse if (e.rsc === \"4103\")                         type = \"cse_denied\";\nelse if (e.method === \"DELETE\")                    type = \"cse_delete\";\nelse if (e.method === \"PUT\" && /acp/i.test(e.uri)) type = \"cse_acp_change\";\nif (!type) return null;\nmsg.event = {\n    type: type,\n    source: e.src || \"unknown\",\n    identity: e.cn || \"none\",\n    detail: `${e.origin || \"none\"} ${e.method} ${e.uri} -> ${e.status}/${e.rsc || \"-\"}`\n};\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 170,
+    "wires": [
+      [
+        "n-to-influx",
+        "n-bruteforce"
+      ]
+    ]
+  },
+  {
+    "id": "n-f3-http-in",
+    "type": "http in",
+    "z": "tab-grp3-secmon",
+    "name": "F3: POST /onem2m/notify",
+    "url": "/onem2m/notify",
+    "method": "post",
+    "upload": false,
+    "swaggerDoc": "",
+    "x": 150,
+    "y": 260,
+    "wires": [
+      [
+        "n-f3-acp-watch"
+      ]
+    ]
+  },
+  {
+    "id": "n-f3-acp-watch",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "acp-watch",
+    "func": "msg.headers = { \"X-M2M-RSC\": \"2000\" };\nconst sgn = msg.payload && msg.payload[\"m2m:sgn\"];\nif (!sgn || sgn.vrq) { return [msg, null]; }\nconst net = sgn.nev && sgn.nev.net;\nconst alert = {\n    payload: \"\",\n    alert: {\n        severity: \"critical\",\n        rule: \"acp-changed\",\n        source: sgn.sur || \"/Mobius/acp-telemetry\",\n        detail: \"net=\" + net + \" on \" + (sgn.sur || \"/Mobius/acp-telemetry\")\n    }\n};\nreturn [msg, alert];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 410,
+    "y": 260,
+    "wires": [
+      [
+        "n-f3-http-resp"
+      ],
+      [
+        "n-alert-out"
+      ]
+    ]
+  },
+  {
+    "id": "n-f3-http-resp",
+    "type": "http response",
+    "z": "tab-grp3-secmon",
+    "name": "200 OK (X-M2M-RSC)",
+    "statusCode": "200",
+    "headers": {},
+    "x": 660,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "n-f4-mqtt",
+    "type": "mqtt in",
+    "z": "tab-grp3-secmon",
+    "name": "F4: telemetry/+/gas",
+    "topic": "telemetry/+/gas",
+    "qos": "0",
+    "datatype": "auto-detect",
+    "broker": "cfg-mqtt-gw",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 360,
+    "wires": [
+      [
+        "n-f4-count"
+      ]
+    ]
+  },
+  {
+    "id": "n-f4-tick",
+    "type": "inject",
+    "z": "tab-grp3-secmon",
+    "name": "tick (every 30s)",
+    "props": [
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "30",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "10",
+    "topic": "tick",
+    "x": 140,
+    "y": 420,
+    "wires": [
+      [
+        "n-f4-count"
+      ]
+    ]
+  },
+  {
+    "id": "n-f4-count",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "count + gas_ppm plausibility",
+    "func": "// Flow 4: Per-device telemetry rate counter + SR-06 MQ-2 gas_ppm plausibility check\nif (msg.topic === \"tick\") {\n    const counts = context.get(\"counts\") || {};\n    const known = context.get(\"known\") || [];\n    context.set(\"counts\", {});\n    if (known.length === 0) return [null, null];\n    return [known.map(d => ({ payload: { device: d, rate: counts[d] || 0 } })), null];\n}\nconst parts = (msg.topic || \"\").split(\"/\");\nconst d = parts[1] || \"unknown\";\nconst counts = context.get(\"counts\") || {};\ncounts[d] = (counts[d] || 0) + 1;\ncontext.set(\"counts\", counts);\nconst known = context.get(\"known\") || [];\nif (!known.includes(d)) { known.push(d); context.set(\"known\", known); }\n\nlet p = msg.payload;\nif (typeof p === \"string\") {\n    try { p = JSON.parse(p); } catch (err) { return [null, null]; }\n}\nif (!p || typeof p !== \"object\") return [null, null];\n\n// SR-06: MQ-2 physical bounds (0-10,000 PPM) & erratic jump check (>2,000 PPM/100ms)\nif (typeof p.gas_ppm === \"number\") {\n    const now = Date.now();\n    const prevMap = context.get(\"prev_ppm\") || {};\n    const prev = prevMap[d];\n    prevMap[d] = { val: p.gas_ppm, ts: now };\n    context.set(\"prev_ppm\", prevMap);\n\n    if (p.gas_ppm < 0 || p.gas_ppm > 10000) {\n        return [null, {\n            alert: {\n                severity: \"high\",\n                rule: \"implausible-value\",\n                source: d,\n                detail: \"gas_ppm=\" + p.gas_ppm + \" out of physical bounds [0..10000] (SR-06)\"\n            }\n        }];\n    }\n    if (prev && (now - prev.ts) <= 1000 && Math.abs(p.gas_ppm - prev.val) > 2000) {\n        return [null, {\n            alert: {\n                severity: \"high\",\n                rule: \"implausible-value\",\n                source: d,\n                detail: \"erratic jump gas_ppm \" + prev.val + \" -> \" + p.gas_ppm + \" (SR-06)\"\n            }\n        }];\n    }\n} else if (typeof p.temp === \"number\" && (p.temp < -10 || p.temp > 60)) {\n    return [null, {\n        alert: {\n            severity: \"high\",\n            rule: \"implausible-value\",\n            source: d,\n            detail: \"temp=\" + p.temp\n        }\n    }];\n}\nreturn [null, null];",
+    "outputs": 2,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 420,
+    "y": 390,
+    "wires": [
+      [
+        "n-f4-zscore",
+        "n-f4-rate-influx"
+      ],
+      [
+        "n-alert-out"
+      ]
+    ]
+  },
+  {
+    "id": "n-f4-zscore",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "zscore (Welford)",
+    "func": "// Welford online z-score detector (Lecture 6 / Lab 7 Flow 4)\nconst r = msg.payload;\nif (!r || !r.device || typeof r.rate !== \"number\") return null;\nconst d = r.device;\nconst x = r.rate;\nconst stats = context.get(\"welford\") || {};\nconst s = stats[d] || { n: 0, mean: 0, m2: 0 };\n\nlet alertMsg = null;\nif (s.n >= 5) {\n    const variance = s.n > 1 ? s.m2 / (s.n - 1) : 0;\n    const std = Math.sqrt(variance);\n    const z = std > 0.01 ? (x - s.mean) / std : (x > s.mean * 3 && x >= 15 ? 10.0 : 0);\n    if (z > 3.0 && x >= 15) {\n        alertMsg = {\n            alert: {\n                severity: \"high\",\n                rule: \"rate-anomaly-zscore\",\n                source: d,\n                detail: `rate=${x}/min z=${z.toFixed(2)} (baseline mean=${s.mean.toFixed(1)}, std=${std.toFixed(2)})`\n            }\n        };\n    }\n}\n\n// Update Welford baseline only for non-anomalous windows so floods do not poison stats\nif (!alertMsg) {\n    s.n += 1;\n    const delta = x - s.mean;\n    s.mean += delta / s.n;\n    const delta2 = x - s.mean;\n    s.m2 += delta * delta2;\n    stats[d] = s;\n    context.set(\"welford\", stats);\n}\nreturn alertMsg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 680,
+    "y": 370,
+    "wires": [
+      [
+        "n-alert-out"
+      ]
+    ]
+  },
+  {
+    "id": "n-f4-rate-influx",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "rate-to-influx",
+    "func": "const r = msg.payload;\nif (!r || !r.device) return null;\nmsg.measurement = \"rates\";\nmsg.payload = [{ rate: Number(r.rate) }, { device: String(r.device) }];\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 680,
+    "y": 430,
+    "wires": [
+      [
+        "n-influx-rates"
+      ]
+    ]
+  },
+  {
+    "id": "n-influx-rates",
+    "type": "influxdb out",
+    "z": "tab-grp3-secmon",
+    "influxdb": "cfg-influx-grp3",
+    "name": "InfluxDB: rates",
+    "measurement": "rates",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "security",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "grp3",
+    "bucket": "security",
+    "x": 930,
+    "y": 430,
+    "wires": []
+  },
+  {
+    "id": "n-to-influx",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "to-influx",
+    "func": "const ev = msg.event;\nif (!ev) return null;\nmsg.measurement = \"secevents\";\nmsg.payload = [\n    { count: 1, detail: String(ev.detail || \"\") },\n    { type: String(ev.type), source: String(ev.source || \"unknown\"), identity: String(ev.identity || \"none\") }\n];\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 670,
+    "y": 90,
+    "wires": [
+      [
+        "n-influx-events"
+      ]
+    ]
+  },
+  {
+    "id": "n-influx-events",
+    "type": "influxdb out",
+    "z": "tab-grp3-secmon",
+    "influxdb": "cfg-influx-grp3",
+    "name": "InfluxDB: secevents",
+    "measurement": "secevents",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "security",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "grp3",
+    "bucket": "security",
+    "x": 930,
+    "y": 90,
+    "wires": []
+  },
+  {
+    "id": "n-bruteforce",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "rule-bruteforce (5/60s)",
+    "func": "// Rule: brute force (5 or more failures from one source within 60 s)\nconst FAIL = [\"mqtt_tls_fail\", \"ssh_fail\", \"ssh_invalid_user\",\n              \"tls_no_client_cert\", \"cse_origin_mismatch\", \"cse_denied\"];\nif (!msg.event || !FAIL.includes(msg.event.type)) return null;\nconst now = Date.now();\nconst key = \"f_\" + msg.event.source + \"_\" + msg.event.type;\nconst t = (context.get(key) || []).filter(x => now - x < 60000);\nt.push(now);\ncontext.set(key, t);\nif (t.length !== 5) return null;  // alert once per burst\nreturn {\n    alert: {\n        severity: \"high\",\n        rule: \"auth-bruteforce\",\n        source: msg.event.source,\n        detail: t.length + \" failures in 60 s (\" + msg.event.type + \")\"\n    }\n};",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 690,
+    "y": 160,
+    "wires": [
+      [
+        "n-alert-out"
+      ]
+    ]
+  },
+  {
+    "id": "n-alert-out",
+    "type": "function",
+    "z": "tab-grp3-secmon",
+    "name": "alert-out",
+    "func": "const a = msg.alert;\nif (!a) return null;\nmsg.measurement = \"alerts\";\nmsg.payload = [\n    { count: 1, detail: String(a.detail || \"\") },\n    { severity: String(a.severity || \"high\"), rule: String(a.rule || \"unknown\"), source: String(a.source || \"unknown\") }\n];\nreturn msg;",
+    "outputs": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 900,
+    "y": 270,
+    "wires": [
+      [
+        "n-influx-alerts",
+        "n-debug-alerts"
+      ]
+    ]
+  },
+  {
+    "id": "n-influx-alerts",
+    "type": "influxdb out",
+    "z": "tab-grp3-secmon",
+    "influxdb": "cfg-influx-grp3",
+    "name": "InfluxDB: alerts",
+    "measurement": "alerts",
+    "precision": "",
+    "retentionPolicy": "",
+    "database": "security",
+    "precisionV18FluxV20": "ms",
+    "retentionPolicyV18Flux": "",
+    "org": "grp3",
+    "bucket": "security",
+    "x": 1120,
+    "y": 250,
+    "wires": []
+  },
+  {
+    "id": "n-debug-alerts",
+    "type": "debug",
+    "z": "tab-grp3-secmon",
+    "name": "Alert Debug",
+    "active": true,
+    "tosidebar": true,
+    "console": true,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "x": 1110,
+    "y": 310,
+    "wires": []
+  }
+]

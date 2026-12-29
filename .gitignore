@@ -1,32 +1,47 @@
-# Node.js dependencies
-node_modules/
-mobius/node_modules/
+# ==============================================================================
+# IIB20804 IoT Application Security - Hardened Repository .gitignore
+# Strictly excludes private keys, secrets, local databases, and reports
+# ==============================================================================
 
-# Python cache
+# Private Keys, Certificates, Secrets & Local Headers
+*.key
+*.pem
+*.csr
+*.srl
+*.p12
+*.pfx
+.env
+*.env
+certs/*.crt
+certs/*.conf
+include/sensor_cert_keys.h
+ubuntu_gateway_soc/pki/**/*.crt
+ubuntu_gateway_soc/pki/**/*.key
+ubuntu_gateway_soc/stack/pki/
+
+# Academic Reports, Submissions & Evidence Captures (Excluded from Repo)
+*.docx
+*.pdf
+*.pptx
+~$*
+*Report*
+*report*
+evidence/
+gambar evidence/
+screenshots/
+
+# Local Databases & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pcap
+*.pcapng
+
+# PlatformIO, Python & Node Build Artifacts
+.pio/
+.vscode/
+.freebuff/
 __pycache__/
 *.py[cod]
-*$py.class
-*.pyc
-
-# Runtime logs
-mobius/log/*.log
-mobius/mobius-boot.jsonl
-*.log
-
-# Large binary installers (keep repository lightweight & below GitHub 100MB file limit)
-installers/*.exe
-installers/*.msi
-installers/*.zip
-
-# SQLite temporary database files
-mobius/mobius.db
-mobius/mobius.db-shm
-mobius/mobius.db-wal
-mobius/Mobius-3.0.1.zip
-
-# OS artifacts
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-.DS_Store
+node_modules/

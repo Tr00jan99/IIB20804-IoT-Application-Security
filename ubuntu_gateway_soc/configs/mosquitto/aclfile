@@ -1,0 +1,20 @@
+# Lab 7 Part B - Mosquitto Broker RBAC ACL (Group grp3)
+# Client identities are derived from X.509 certificate CN (use_identity_as_username true)
+
+# Role: Telemetry Bridge (CN=bridge) -> Read all gas sensor telemetry & alerts
+user bridge
+topic read telemetry/#
+
+# Role: Security Log Shipper (CN=logshipper) -> Publish gateway security events only
+user logshipper
+topic write secmon/#
+
+# Role: Monitoring Dashboard / Node-RED (CN=dashboard) -> Subscribe to security events & telemetry
+user dashboard
+topic read secmon/#
+topic read telemetry/#
+
+# Role: Edge Gas Sensor Nodes (CN=gas_node_01, gas_node_02, gas_node_02b, ...)
+# Each ESP32 MQ-2 node may ONLY publish its own telemetry and read its own diagnostic commands
+pattern write telemetry/%u/#
+pattern read cmd/%u/#

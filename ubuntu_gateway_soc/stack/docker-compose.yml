@@ -1,0 +1,55 @@
+# Lab 7 Part A - IoT Security Monitoring Stack (Group grp3)
+# Campus Facilities IoT Hazardous Gas Monitoring & Safety Alert System
+# Note: Secrets are loaded from .env (excluded via .gitignore; never committed)
+
+services:
+  influxdb:
+    image: influxdb:2.7
+    container_name: grp3-influxdb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8086:8086"    # Bound to localhost only (not exposed externally)
+    volumes:
+      - influx-data:/var/lib/influxdb2
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: secadmin
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: grp3
+      DOCKER_INFLUXDB_INIT_BUCKET: security
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN}
+
+  nodered:
+    image: nodered/node-red:4.0
+    container_name: grp3-nodered
+    restart: unless-stopped
+    ports:
+      - "1880:1880"
+    volumes:
+      - nodered-data:/data
+      - ./pki:/pki:ro                      # ca.crt, dashboard.crt, dashboard.key
+      - /var/log/nginx:/logs/nginx:ro      # oneM2M nginx JSON access log
+    extra_hosts:
+      - "gw.grp3.lab:192.168.135.152"
+      - "mobius.grp3.lab:192.168.135.152"
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: grp3-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: secadmin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: "5s"
+
+volumes:
+  influx-data: {}
+  nodered-data: {}
+  grafana-data: {}

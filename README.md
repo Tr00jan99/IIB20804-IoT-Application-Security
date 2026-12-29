@@ -1,197 +1,137 @@
 <div align="center">
 
-# 🛡️ IIB20804 IoT Application Security — Testbed & Exploitation Suite
+# 🛡️ IIB20804 IoT Application Security — Campus Hazardous Gas Monitoring & Hardened SOC Platform
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-v24-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![oneM2M](https://img.shields.io/badge/oneM2M-Mobius_3.0.1-008080?style=for-the-badge)](https://github.com/IoTKETI/Mobius)
-[![MQTT](https://img.shields.io/badge/MQTT-Mosquitto_2.x-660066?style=for-the-badge&logo=eclipsemosquitto&logoColor=white)](https://mosquitto.org/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](https://www.mysql.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+[![ESP32](https://img.shields.io/badge/ESP32-mbedTLS_ECDSA_P256-E7352C?style=for-the-badge&logo=espressif&logoColor=white)](src/main.cpp)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](server.py)
+[![MQTTS](https://img.shields.io/badge/Mosquitto-Mutual_TLS_X.509-660066?style=for-the-badge&logo=eclipsemosquitto&logoColor=white)](generate_certs.py)
+[![oneM2M](https://img.shields.io/badge/oneM2M-Mobius_IN--CSE-008080?style=for-the-badge)](ubuntu_gateway_soc/configs/nginx/onem2m.conf)
+[![Grafana](https://img.shields.io/badge/Grafana_11.2-InfluxDB_&_Node--RED-F46800?style=for-the-badge&logo=grafana&logoColor=white)](ubuntu_gateway_soc/stack/docker-compose.yml)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?style=for-the-badge&logo=mysql&logoColor=white)](db_watcher.py)
 
-*An end-to-end, multi-tier IoT security lab testbed featuring an insecure baseline architecture, real-time telemetry streaming, automated exploitation tools, and an interactive monitoring dashboard.*
-
-[Features](#-key-features) • [Architecture](#-system-architecture) • [Quick Start](#-quick-start) • [Security Findings](#-mtsfb-baseline-security-findings) • [Peer Testing](#-peer-penetration-testing)
-
----
+*End-to-end multi-tier IoT security architecture combining hardware ECDSA-SHA256 sensor telemetry signing on ESP32, Mutual-TLS (mTLS) MQTT & oneM2M enforcement, real-time MySQL telemetry auditing, and an Ubuntu 24.04 SOC monitoring stack (Node-RED, InfluxDB 2.7, and Grafana 11.2).*
 
 </div>
 
-## 📌 Overview
+---
 
-This project implements **Lab 1: Building the Testbed and an Insecure Baseline** for the *IIB20804 IoT Application Security* course. 
+## 📌 System Overview
 
-The testbed connects simulated IoT sensor nodes (`sensor01` & `sensor02`) to a **real Mosquitto MQTT broker**, routes messages through an **HTTP Bridge**, and stores telemetry records into a **real Mobius oneM2M IN-CSE platform** backed by **MySQL 8.4**. The deliberate absence of security controls (no TLS encryption, anonymous MQTT access, and lack of Access Control Policies) provides authentic baseline evidence for vulnerability assessment and penetration testing.
+This repository provides the complete deployment setup across three integrated layers for **IIB20804 IoT Application Security**:
+
+1. **Tier 1 — Hardware Edge Node (`src/main.cpp`, `platformio.ini`):**
+   * **ESP32 DevKit V1** interfaced with an **MQ-7 / MQ-2 Hazardous Gas Sensor** (`GPIO 34`) and **3-Color Traffic Light LED Module** (`R: GPIO 26`, `Y: GPIO 25`, `G: GPIO 27`).
+   * **Hardware Cryptographic Sensor Signing:** Every ADC reading is signed directly inside the ESP32 using **`mbedTLS ECDSA P-256 + SHA-256`** paired with an X.509 device certificate and monotonic anti-replay sequence counter (`SEQ`).
+
+2. **Tier 2, 3 & 4 — X.509 Verifier Gateway, MQTTS Broker, Sensor DB & Live Web Dashboard (`server.py`, `dashboard.html`):**
+   * **PKI & Mutual TLS (`generate_certs.py`):** Generates a local Root CA, MQTTS Broker certificate (`Port 8885`, `require_certificate true`), and ECDSA P-256 Sensor X.509 certificate.
+   * **Cryptographic Payload Verification:** Validates CA trust chain, certificate validity window, ECDSA-SHA256 signature over `device|seq|adc|voltage`, and anti-replay sequence order before persisting to **MySQL 8.4 (`SENSOR DB`)**. Spoofed or tampered packets are automatically rejected and logged to `security_audit_logs`.
+   * **Real-Time Web Dashboard (`http://localhost:5000`):** Live telemetry charts, acoustic Web Audio emergency siren, X.509 signature status panel, unlimited real-time SQL stream, and built-in **Fake Cert / Tampered ADC** attack simulation triggers.
+
+3. **Ubuntu Hardened Gateway & SOC Monitoring Stack (`ubuntu_gateway_soc/`):**
+   * **Mosquitto MQTTS (`Port 8883`):** Mutual TLS 1.2/1.3, CRL revocation (`crlfile`), and per-CN RBAC topic ACLs (`telemetry/%u/#`).
+   * **nginx oneM2M mTLS Proxy (`Port 8443`) $\rightarrow$ Mobius IN-CSE (`Port 7579`):** Enforces client certificate CRL checks, `CN` $\leftrightarrow$ `X-M2M-Origin` binding, and ACP `4103` access control.
+   * **Docker SOC Stack (`stack/docker-compose.yml`):** **Node-RED 4.0** (Welford online z-score flood anomaly detection, `SR-06` gas plausibility checks, & brute-force rules), **InfluxDB 2.7**, and **Grafana 11.2.0** RBAC dashboard.
+
+4. **Baseline Exploitation Testbed (`1_SETUP_ENVIRONMENT.bat` – `4_STOP_ALL.bat`, `mobius/`, `scripts/`):**
+   * Preserves the initial Lab 1 baseline oneM2M/MQTT testbed and automated penetration-testing demonstration scripts for before-and-after security comparison.
 
 ---
 
-## ✨ Key Features
+## 🖼️ Hardware Wiring Architecture
 
-* 🚀 **1-Click Auto-Setup Bot (`1_SETUP_ENVIRONMENT.bat`):** Automatic dependency verification, Python library installation, firewall rule configuration, and oneM2M resource registration with zero manual setup.
-* 🖥️ **Live Multi-Window Synchronization (`2_START_TESTBED.bat`):** Launches dedicated color-coded consoles for Tier 1 (Sensors), Tier 2 (Gateway Bridge), and Tier 3 (Mobius Server).
-* 🤖 **Automated Cyber Attack Bot (`3_CYBER_ATTACKS.bat`):** Simulates 6 genuine exploitation attacks with realistic auto-typing command animation and live system verification.
-* 📊 **Real-Time Web Dashboard (`LIVE_DASHBOARD.html`):** Modern responsive web UI featuring live gauges, automatic compromise detection, and a persistent security incident audit log.
-* 🔒 **Active Sensor Hijack Simulation:** When rogue temperatures (e.g. $99.9^\circ\text{C}$) are injected, sensor nodes actively enter a compromised state, locking values and updating downstream systems to visibly prove exploit impact.
+![Hardware Pictorial Diagram](assets/hardware_pictorial_diagram.png)
 
----
-
-## 🏛️ System Architecture
-
-```text
-+-------------------------------------------------------------------------------+
-|                            TIER 1: SENSOR NODES                               |
-|   [sensor01] & [sensor02] Simulators (Python 3.12)                            |
-|   Telemetry Format: {"device": ID, "temp": float, "hum": int, "ts": epoch}    |
-+-------------------------------------------------------------------------------+
-                                        │
-                                        │ MQTT Publish (Port 1883 | Plaintext | No Auth)
-                                        ▼
-+-------------------------------------------------------------------------------+
-|                            TIER 2: GATEWAY BROKER                             |
-|   • Mosquitto 2.x Broker (Listening on 0.0.0.0:1883, allow_anonymous=true)    |
-|   • HTTP Bridge (bridge.py): Subscribes to campus/+/telemetry                  |
-+-------------------------------------------------------------------------------+
-                                        │
-                                        │ HTTP POST REST (Port 7579 | Content-Type: ty=4)
-                                        ▼
-+-------------------------------------------------------------------------------+
-|                            TIER 3: CLOUD PLATFORM                             |
-|   • Mobius 3.0.1 oneM2M IN-CSE Platform (Node.js)                             |
-|   • MySQL 8.4 Database (mobiusdb schema)                                      |
-|   • Resource Tree: /Mobius/<device>/telemetry/la                              |
-+-------------------------------------------------------------------------------+
-                                        ▲
-                                        │ Eavesdrop / Sniff / Inject / Spoof
-+---------------------------------------┴---------------------------------------+
-|                         ATTACKER / AUDITOR VECTOR                             |
-|   • Wireshark Sniffing (lab1_plain_mqtt.pcapng)                               |
-|   • Rogue Injections (99.9 °C) & Originator Spoofing (Chacker)                |
-+-------------------------------------------------------------------------------+
-```
+| Component | Pin | ESP32 GPIO | Function |
+|---|---|---|---|
+| **MQ-7 / MQ-2 Gas Sensor** | `AO` | `GPIO 34` | 12-bit Analog ADC Sampling (40 Hz EMA Filtered) |
+| **Traffic Light Module** | `R` / `Y` / `G` | `GPIO 26 / 25 / 27` | Local Visual Safety State (`SAFE`, `WARNING`, `DANGER`) |
 
 ---
 
 ## 📁 Repository Structure
 
 ```text
-IOT SECURITY/
+IIB20804-IoT-Application-Security/
 │
-├── 🚀 1_SETUP_ENVIRONMENT.bat    # 1-Click Environment Setup & Auto-Installer Bot
-├── 🟢 2_START_TESTBED.bat        # Master 3-Tier Live Testbed Launcher
-├── 🔴 3_CYBER_ATTACKS.bat        # Automated Cyber Exploitation Hacker Bot
-├── ⏹️ 4_STOP_ALL.bat             # Clean Process Termination Utility
-├── 🌐 LIVE_DASHBOARD.html        # Real-Time Browser Dashboard & Incident Log
-├── 📄 README.md                  # Project Documentation
+├── platformio.ini                 # ESP32 PlatformIO build config (auto-runs pre-build PKI hook)
+├── ensure_certs.py                # Pre-build hook generating local X.509 certs & key header
+├── src/main.cpp                   # ESP32 firmware with mbedTLS ECDSA-SHA256 sensor signing
+├── flash.bat / flash.ps1          # Smart USB COM port auto-detect & firmware deployer
 │
-├── 📁 database/                  # Database Schemas & Queries
-│   ├── mobiusdb.sql              # Mobius 3.0.1 MySQL Schema Definition
-│   └── view_mobiusdb.sql         # Diagnostic Queries for Resource Tables
+├── generate_certs.py              # X.509 Root CA, Broker & Sensor ECDSA P-256 PKI generator
+├── server.py                      # Central X.509 Verifier, MQTTS Gateway, MySQL & Ubuntu SOC Bridge
+├── mqtt_monitor.py                # Tier 2 MQTTS Mutual-TLS live telemetry console
+├── db_watcher.py                  # Tier 4 MySQL 8.4 certified telemetry watcher
+├── dashboard.html                 # Real-Time Web UI, Web Audio Siren & Attack Demo Panel
+├── START_SYSTEM.bat               # 1-Click Master Launcher for all local tiers & dashboard
+├── STOP_SYSTEM.bat                # Clean background process & COM lock terminator
+├── requirements.txt               # Python dependencies
+├── .env.example                   # Environment variable template (no secrets stored in Git)
 │
-├── 📁 docs/                      # Lab Sheets & Peer Pen-Testing Guides
-│   ├── Lab1_Testbed_Setup...docx # Official Course Lab Manual
-│   ├── Mobius_Installation...    # Mobius Setup and Validation Guide
-│   └── PEER_ATTACK_GUIDE.md      # Command Cheatsheet for Network Attackers
+├── ubuntu_gateway_soc/            # Hardened Ubuntu 24.04 Gateway & Docker SOC Stack Setup
+│   ├── configs/                   # Mosquitto 8883 mTLS/ACL, nginx 8443 oneM2M, logshipper
+│   ├── stack/                     # Docker Compose (InfluxDB 2.7, Node-RED 4.0, Grafana 11.2)
+│   ├── flows/flows.json           # Sanitized Node-RED detection flows (SR-06, Welford, Brute-Force)
+│   ├── grafana/                   # Grafana SOC Dashboard JSON definition
+│   ├── pki/                       # OpenSSL CA & extension config templates (keys excluded)
+│   ├── scripts/                   # Automated PKI, deployment, attack (A1-A7) & revocation scripts
+│   └── diagrams/                  # Monitoring pipeline & 3-layer revocation workflow diagrams
 │
-├── 📁 evidence/                  # Audit Evidence & Submission Report
-│   └── lab1/
-│       ├── lab1_plain_mqtt.pcapng# Genuine Wireshark Packet Capture
-│       ├── Lab1_Report_Findings...# Formatted Assessment Report & Reflections
-│       └── *.txt / *.json        # Checkpoint Outputs (A1, B1, C1, C2, D1-D6)
-│
-├── 📁 mobius/                    # Mobius 3.0.1 IN-CSE Source Code
-└── 📁 scripts/                   # Core Python Logic & Bot Engines
-    ├── bot_terminal.py           # Auto-Typing Terminal Animation Engine
-    ├── auto_installer.py         # Automated Dependency & Config Deployer
-    ├── bot_attacks.py            # Automated Cyber Exploitation Engine
-    ├── bridge.py                 # MQTT-to-HTTP Mobius Bridge
-    ├── sensor_sim.py             # Telemetry Generator & Hijack State Machine
-    └── start_sensors.py          # Dual Sensor Multi-Process Spawner
+└── mobius/ & scripts/             # Lab 1 Baseline oneM2M IN-CSE & Exploitation Testbed
 ```
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Environment Deployment
-Right-click **`1_SETUP_ENVIRONMENT.bat`** and select **Run as administrator**.  
-The setup bot will automatically:
-* Verify Python runtime and install `paho-mqtt` & `requests`.
-* Validate Node.js & Mosquitto configurations.
-* Configure Mosquitto listener (`0.0.0.0:1883`) with anonymous access enabled.
-* Verify MySQL `mobiusdb` database schema.
-* Open inbound Windows Defender Firewall rules for ports `1883`, `7579`, and ICMP Ping.
-* Initialize oneM2M Application Entities (`sensor01`, `sensor02`) and telemetry containers.
+### A. Windows Edge Sensor Node, X.509 Verifier & Web Dashboard
 
-### 2. Launching the Testbed
-Double-click **`2_START_TESTBED.bat`**.  
-Three synchronized terminal windows will open:
-* 🟡 **Yellow Window:** Mobius IN-CSE Platform listening on port `7579`.
-* 🔵 **Cyan Window:** Bridge receiving MQTT packets and forwarding to Mobius.
-* 🟢 **Green Window:** Sensor nodes streaming temperature and humidity readings every 5 seconds.
+1. **Install Python Dependencies:**
+   ```powershell
+   pip install -r requirements.txt
+   ```
 
-### 3. Real-Time Web Monitoring
-Open **`LIVE_DASHBOARD.html`** in any web browser.  
-Enter your target IP or `127.0.0.1` and click **Set IP**. The dashboard auto-refreshes every 2 seconds, displaying live telemetry cards and highlighting any security breaches.
+2. **Generate Fresh Local X.509 PKI Certificates (Private keys stay strictly local):**
+   ```powershell
+   python generate_certs.py
+   ```
 
----
+3. **Compile & Flash ESP32 Firmware (via USB):**
+   ```powershell
+   .\flash.bat
+   ```
 
-## 🎯 Cyber Exploits Demonstration
-
-Double-click **`3_CYBER_ATTACKS.bat`** to execute 6 automated baseline attacks:
-
-| Attack ID | Description | Threat Mechanism | MTSFB Reference |
-| :---: | :--- | :--- | :---: |
-| **A1** | **Anonymous MQTT Eavesdropping** | Subscribes to wildcard `#` without authentication | `T-Sec-3 / R-Sec-5` |
-| **A2** | **Cleartext Packet Sniffing** | Decodes unencrypted MQTT payload frames | `T-Sec-4 / R-Sec-3` |
-| **A3** | **Malicious Data Injection** | Spoofs anomalous reading ($99.9^\circ\text{C}$) into telemetry | `T-Sec-1 / R-Sec-1` |
-| **A4** | **Originator Identity Forgery** | Claims arbitrary identity `Chacker` via HTTP headers | `T-Sec-2 / R-Sec-2` |
-| **A5** | **Network Service Discovery** | Nmap service probe revealing open ports (1883, 3306, 7579) | `T-Sec-5 / R-Sec-6` |
-| **A6** | **Simultaneous Dual Injection** | Overrides both sensor streams simultaneously | `T-Sec-1 / R-Sec-1` |
+4. **Launch All Synchronized Tiers & Web Dashboard:**
+   ```powershell
+   .\START_SYSTEM.bat
+   ```
+   Opens the **MQTTS `8885` Monitor**, **MySQL `SENSOR DB` Watcher**, **Central X.509 Verifier Server (`Port 5000`)**, and **Live Dashboard (`http://localhost:5000`)**.
 
 ---
 
-## 👥 Peer Penetration Testing
+### B. Ubuntu 24.04 Hardened Gateway & Grafana SOC Stack (`ubuntu_gateway_soc/`)
 
-Peers connected to the same local network can target the host machine:
+1. Copy `ubuntu_gateway_soc/` to the Ubuntu Gateway VM (`~/Documents/IoT/Lab7`) and run:
+   ```bash
+   chmod +x scripts/*.sh
+   ./scripts/setup_lab7_pki.sh
+   sudo ./scripts/deploy_part_a.sh
+   sudo ./scripts/setup_nodered.sh
+   sudo ./scripts/deploy_part_b.sh
+   python3 ./scripts/deploy_nodered_flows.py
+   python3 ./scripts/setup_grafana.py
+   ```
 
-### Eavesdrop on Live Streams:
-```bash
-mosquitto_sub -h <TARGET_IP> -t "campus/#" -v
-```
-
-### Inject Rogue Readings:
-```bash
-mosquitto_pub -h <TARGET_IP> -t "campus/sensor01/telemetry" -m "{\"device\":\"sensor01\",\"temp\":99.9,\"status\":\"HACKED\"}"
-```
-
-### Spoof Originator on Mobius:
-```bash
-curl -i http://<TARGET_IP>:7579/Mobius/sensor01/telemetry/la \
-  -H "X-M2M-Origin: Chacker" \
-  -H "X-M2M-RI: rq-peer" \
-  -H "X-M2M-RVI: 3" \
-  -H "Accept: application/json"
-```
-
-*For complete peer commands and Wireshark capture guides, refer to [`docs/PEER_ATTACK_GUIDE.md`](docs/PEER_ATTACK_GUIDE.md).*
+2. **Bridge Live ESP32 Certified Telemetry into Ubuntu Mosquitto (`:8883`), oneM2M (`:8443`) & Grafana (`:3000`):**
+   From the Ubuntu terminal on the same network/hotspot as the ESP32 server:
+   ```bash
+   curl -s http://<SENSOR_SERVER_IP>:5000/ubuntu_bridge.py | python3 -
+   ```
 
 ---
 
-## 📝 MTSFB Baseline Security Findings
+## 🔒 Security & Privacy Hygiene
 
-Summary of vulnerabilities recorded in [`evidence/lab1/Lab1_Report_Findings_and_Reflection.md`](evidence/lab1/Lab1_Report_Findings_and_Reflection.md):
-
-* **F1 — Anonymous Broker Access (`T-Sec-3 / R-Sec-5`):** Anyone can read all published messages on port 1883.
-* **F2 — Plaintext Communication (`T-Sec-4 / R-Sec-3`):** MQTT packets lack TLS encryption; readable via packet analyzers.
-* **F3 — Unauthorized Data Injection (`T-Sec-1 / R-Sec-1`):** Lack of message authentication allows rogue telemetry injection.
-* **F4 — Broken Access Control on Platform (`T-Sec-2 / R-Sec-2`):** Mobius accepts arbitrary `X-M2M-Origin` values without ACP verification.
-* **F5 — Exposed Infrastructure Services (`T-Sec-5 / R-Sec-6`):** Database and management ports exposed directly to the network.
-* **F6 — Hardcoded Credentials (`T-Sec-6 / R-Sec-4`):** Database passwords and identifiers stored in plaintext configurations.
-* **F7 — Unencrypted Gateway-to-Cloud Transport (`T-Sec-4 / R-Sec-3`):** Plain HTTP REST communication between bridge and CSE.
-
----
-
-## 📄 License & Attribution
-
-Developed for academic and educational purposes under the **IIB20804 IoT Application Security** curriculum.  
-Mobius platform core is maintained by [KETI (Korea Electronics Technology Institute)](https://github.com/IoTKETI/Mobius) under the BSD-3-Clause License.
+* **Zero Hardcoded Secrets or Private Keys:** All `*.key`, `*.pem`, `.env`, `include/sensor_cert_keys.h`, and local SQLite/MySQL dumps are excluded via `.gitignore` and generated locally on deployment.
+* **Standards Alignment:** Designed in accordance with **MTSFB 008:2020** IoT Security Guidelines, **ETSI EN 303 645**, and **NIST SP 800-61 Rev. 2**.

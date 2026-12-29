@@ -1,9 +1,0 @@
-Read Request with X-M2M-Origin: Chacker
-Status: 200
-X-M2M-RSC: 2000
-Body: {"m2m:cin":{"pi":"3-2026102006400544900gro000","ri":"4-2026102006410504800gro000","ty":4,"ct":"20261020T064105","st":2,"rn":"4-20261020064105048011000","lt":"20261020T064105","et":"20991231T235959","cs":58,"cr":"Csensor01","con":{"device":"sensor01","temp":26.8,"hum":61,"ts":1792478466}}}
-
-Write Request (ty=4) with X-M2M-Origin: Chacker
-Status: 201
-X-M2M-RSC: 2001
-Body: {"m2m:cin":{"rn":"4-20261020064259240011000","ty":4,"pi":"3-2026102006400544900gro000","ri":"4-2026102006425924000gro000","ct":"20261020T064259","lt":"20261020T064259","st":3,"et":"20991231T235959","cs":56,"con":{"device":"sensor01","temp":133.7,"hacked_by":"Chacker"},"cr":"Chacker"}}

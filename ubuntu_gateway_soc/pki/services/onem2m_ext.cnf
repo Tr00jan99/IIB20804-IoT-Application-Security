@@ -1,0 +1,4 @@
+basicConstraints=CA:FALSE
+keyUsage=digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:gw.grp3.lab,DNS:mobius.grp3.lab,DNS:localhost,IP:192.168.135.152,IP:127.0.0.1

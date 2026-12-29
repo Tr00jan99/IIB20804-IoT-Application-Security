@@ -1,0 +1,20 @@
+[Unit]
+Description=Campus Gas Monitoring oneM2M IN-CSE Service (Mobius-compatible)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntura
+Group=ubuntura
+WorkingDirectory=/opt/onem2m
+Environment=ONEM2M_HOST=127.0.0.1
+Environment=ONEM2M_PORT=7579
+Environment=ONEM2M_STATE_FILE=/opt/onem2m/cse_state.json
+Environment=ONEM2M_NOTIFY_URL=http://127.0.0.1:1880/onem2m/notify
+ExecStart=/usr/bin/python3 /opt/onem2m/mobius_cse.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,360 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 960" width="100%" height="100%" style="background-color: #0b0f19; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <!-- Gradients -->
+    <linearGradient id="boardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+    <linearGradient id="sensorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#065f46" />
+      <stop offset="100%" stop-color="#022c22" />
+    </linearGradient>
+    <linearGradient id="trafficGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1f2937" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#cbd5e1" />
+      <stop offset="50%" stop-color="#94a3b8" />
+      <stop offset="100%" stop-color="#64748b" />
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+    <filter id="glowRed" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#ef4444" flood-opacity="0.9"/>
+    </filter>
+    <filter id="glowYellow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#eab308" flood-opacity="0.9"/>
+    </filter>
+    <filter id="glowGreen" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#22c55e" flood-opacity="0.9"/>
+    </filter>
+  </defs>
+
+  <!-- Title & Header Block -->
+  <rect x="40" y="25" width="1360" height="90" rx="12" fill="#151d30" stroke="#23304c" stroke-width="2" filter="url(#shadow)"/>
+  <text x="70" y="62" fill="#f8fafc" font-size="24" font-weight="bold" letter-spacing="0.5">Campus Facilities IoT Hazardous Carbon Monoxide (CO) Monitoring System</text>
+  <text x="70" y="93" fill="#38bdf8" font-size="15" font-weight="500">Hardware Interfacing: ESP32 DevKit V1 + MQ-7 CO Sensor + Traffic Light + Buzzer (I/O &amp; GND Only)</text>
+
+  <!-- Wire Legend Panel -->
+  <g transform="translate(970, 40)">
+    <rect x="0" y="0" width="400" height="60" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+    <line x1="15" y1="20" x2="45" y2="20" stroke="#ef4444" stroke-width="4"/>
+    <text x="52" y="24" fill="#f1f5f9" font-size="11" font-weight="bold">5V / VIN (Power)</text>
+    <line x1="15" y1="42" x2="45" y2="42" stroke="#64748b" stroke-width="4"/>
+    <text x="52" y="46" fill="#cbd5e1" font-size="11" font-weight="bold">GND (Common Ground)</text>
+    <line x1="180" y1="20" x2="210" y2="20" stroke="#f59e0b" stroke-width="4"/>
+    <text x="218" y="24" fill="#fcd34d" font-size="11" font-weight="bold">MQ-7 AO ➔ GPIO 34</text>
+    <line x1="180" y1="42" x2="210" y2="42" stroke="#38bdf8" stroke-width="4"/>
+    <text x="218" y="46" fill="#7dd3fc" font-size="11" font-weight="bold">GPIO Control Lines</text>
+  </g>
+
+  <!-- ============================================================== -->
+  <!-- 1. LEFT PANEL: MQ-7 CO SENSOR MODULE                           -->
+  <!-- ============================================================== -->
+  <g id="mq7-sensor" transform="translate(50, 190)">
+    <rect x="0" y="0" width="280" height="470" rx="16" fill="url(#sensorGrad)" stroke="#10b981" stroke-width="2.5" filter="url(#shadow)"/>
+    <text x="140" y="38" fill="#a7f3d0" font-size="19" font-weight="bold" text-anchor="middle">MQ-7 CO SENSOR</text>
+    <text x="140" y="58" fill="#6ee7b7" font-size="12" text-anchor="middle">Carbon Monoxide Detector</text>
+
+    <!-- Metal Mesh Sensor Chamber -->
+    <circle cx="140" cy="180" r="75" fill="url(#metalGrad)" stroke="#cbd5e1" stroke-width="4"/>
+    <circle cx="140" cy="180" r="60" fill="#475569" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,3"/>
+    <circle cx="140" cy="180" r="28" fill="#334155" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="140" y="185" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">SnO₂ (CO) Head</text>
+
+    <!-- Sensitivity Trim Potentiometer -->
+    <rect x="40" y="300" width="50" height="50" rx="6" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.5"/>
+    <circle cx="65" cy="325" r="16" fill="#3b82f6"/>
+    <line x1="55" y1="325" x2="75" y2="325" stroke="#ffffff" stroke-width="2"/>
+    <text x="65" y="368" fill="#93c5fd" font-size="10" text-anchor="middle">Sensitivity</text>
+
+    <!-- Power & Status LEDs -->
+    <circle cx="205" cy="310" r="6" fill="#ef4444" filter="url(#glowRed)"/>
+    <text x="218" y="314" fill="#fca5a5" font-size="10" font-weight="600">PWR</text>
+    <circle cx="205" cy="340" r="6" fill="#22c55e"/>
+    <text x="218" y="344" fill="#86efac" font-size="10" font-weight="600">DOUT</text>
+
+    <!-- Bottom Pin Header Block -->
+    <rect x="25" y="400" width="230" height="50" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+    <circle id="mq7-pin-vcc" cx="50" cy="425" r="7" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+    <text x="50" y="392" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">VCC</text>
+    <text x="50" y="442" fill="#ef4444" font-size="9" font-weight="bold" text-anchor="middle">5V</text>
+
+    <circle id="mq7-pin-gnd" cx="110" cy="425" r="7" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+    <text x="110" y="392" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">GND</text>
+    <text x="110" y="442" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">GND</text>
+
+    <circle id="mq7-pin-do" cx="170" cy="425" r="7" fill="#64748b" stroke="#475569" stroke-width="2"/>
+    <text x="170" y="392" fill="#94a3b8" font-size="12" font-weight="bold" text-anchor="middle">DO</text>
+    <text x="170" y="442" fill="#ef4444" font-size="8" font-style="italic" text-anchor="middle">NC (Float)</text>
+
+    <circle id="mq7-pin-ao" cx="230" cy="425" r="7" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+    <text x="230" y="392" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle">AO</text>
+    <text x="230" y="442" fill="#f59e0b" font-size="9" font-weight="bold" text-anchor="middle">Analog</text>
+  </g>
+
+  <!-- ============================================================== -->
+  <!-- 2. MIDDLE PANEL: STANDARD ESP32 DEVKIT V1                      -->
+  <!-- ============================================================== -->
+  <g id="esp32-devkit" transform="translate(470, 150)">
+    <rect x="0" y="0" width="410" height="560" rx="14" fill="url(#boardGrad)" stroke="#38bdf8" stroke-width="2.5" filter="url(#shadow)"/>
+    <text x="205" y="36" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="middle" letter-spacing="0.5">ESP32 DEVKIT V1</text>
+    <text x="205" y="54" fill="#38bdf8" font-size="12" font-weight="600" text-anchor="middle">Standard ESP-WROOM-32 Module</text>
+
+    <!-- Metal Shield -->
+    <rect x="105" y="75" width="200" height="150" rx="6" fill="url(#metalGrad)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="120" y="75" width="170" height="35" fill="#0f172a" rx="3"/>
+    <text x="205" y="140" fill="#0f172a" font-size="16" font-weight="bold" text-anchor="middle">ESP-WROOM-32</text>
+    <text x="205" y="160" fill="#334155" font-size="11" font-weight="600" text-anchor="middle">Dual-Core Tensilica LX6</text>
+
+    <!-- USB Port -->
+    <rect x="165" y="525" width="80" height="30" rx="4" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="180" y="534" width="50" height="12" rx="3" fill="#0f172a"/>
+    <text x="205" y="515" fill="#94a3b8" font-size="10" text-anchor="middle">Micro-USB / Type-C</text>
+
+    <!-- LEFT PIN HEADER (ESP32) -->
+    <rect x="15" y="75" width="30" height="390" rx="4" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+    <circle cx="30" cy="95" r="5" fill="#64748b"/><text x="52" y="99" fill="#94a3b8" font-size="10">EN</text>
+    <circle cx="30" cy="120" r="5" fill="#64748b"/><text x="52" y="124" fill="#94a3b8" font-size="10">VP (36)</text>
+    <circle cx="30" cy="145" r="5" fill="#64748b"/><text x="52" y="149" fill="#94a3b8" font-size="10">VN (39)</text>
+
+    <!-- GPIO 34 (ADC1_CH6 - MQ-7 AO) Highlight -->
+    <g transform="translate(15, 160)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="42" y="18" fill="#38bdf8" font-size="12" font-weight="bold">GPIO 34 (MQ-7 AO)</text>
+    </g>
+
+    <circle cx="30" cy="210" r="5" fill="#64748b"/><text x="52" y="214" fill="#94a3b8" font-size="10">GPIO 35</text>
+
+    <!-- GPIO 32 (BUZZER I/O DRIVE) Highlight -->
+    <g transform="translate(15, 225)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#78350f" stroke="#f59e0b" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="42" y="18" fill="#fbbf24" font-size="12" font-weight="bold">GPIO 32 (Buzzer I/O)</text>
+    </g>
+
+    <circle cx="30" cy="275" r="5" fill="#64748b"/><text x="52" y="279" fill="#94a3b8" font-size="10">GPIO 33</text>
+
+    <!-- GPIO 25 (TRAFFIC LIGHT YELLOW) Highlight -->
+    <g transform="translate(15, 290)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#713f12" stroke="#eab308" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="42" y="18" fill="#facc15" font-size="12" font-weight="bold">GPIO 25 (Traffic Y)</text>
+    </g>
+
+    <!-- GPIO 26 (TRAFFIC LIGHT RED) Highlight -->
+    <g transform="translate(15, 325)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#991b1b" stroke="#ef4444" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="42" y="18" fill="#f87171" font-size="12" font-weight="bold">GPIO 26 (Traffic R)</text>
+    </g>
+
+    <!-- GPIO 27 (TRAFFIC LIGHT GREEN) Highlight -->
+    <g transform="translate(15, 360)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#14532d" stroke="#22c55e" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="42" y="18" fill="#4ade80" font-size="12" font-weight="bold">GPIO 27 (Traffic G)</text>
+    </g>
+
+    <circle cx="30" cy="410" r="5" fill="#64748b"/><text x="52" y="414" fill="#94a3b8" font-size="10">GPIO 14</text>
+    <circle cx="30" cy="435" r="5" fill="#64748b"/><text x="52" y="439" fill="#94a3b8" font-size="10">GPIO 12</text>
+
+    <!-- RIGHT PIN HEADER (ESP32) -->
+    <rect x="365" y="75" width="30" height="390" rx="4" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+
+    <!-- Pin: VIN (5V) Highlight -->
+    <g transform="translate(365, 82)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#991b1b" stroke="#ef4444" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="-12" y="18" fill="#f87171" font-size="12" font-weight="bold" text-anchor="end">VIN (5V)</text>
+    </g>
+
+    <!-- Pin: GND Highlight -->
+    <g transform="translate(365, 117)">
+      <rect x="-4" y="0" width="38" height="26" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+      <circle cx="15" cy="13" r="6" fill="#fbbf24" stroke="#ffffff" stroke-width="1.5"/>
+      <text x="-12" y="18" fill="#cbd5e1" font-size="12" font-weight="bold" text-anchor="end">GND</text>
+    </g>
+
+    <circle cx="380" cy="165" r="5" fill="#64748b"/><text x="358" y="169" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 13</text>
+    <circle cx="380" cy="200" r="5" fill="#64748b"/><text x="358" y="204" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 23</text>
+    <circle cx="380" cy="235" r="5" fill="#64748b"/><text x="358" y="239" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 22</text>
+    <circle cx="380" cy="270" r="5" fill="#64748b"/><text x="358" y="274" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 21</text>
+    <circle cx="380" cy="305" r="5" fill="#64748b"/><text x="358" y="309" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 19</text>
+    <circle cx="380" cy="340" r="5" fill="#64748b"/><text x="358" y="344" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 18</text>
+    <circle cx="380" cy="375" r="5" fill="#64748b"/><text x="358" y="379" fill="#94a3b8" font-size="10" text-anchor="end">GPIO 5</text>
+    <circle cx="380" cy="410" r="5" fill="#64748b"/><text x="358" y="414" fill="#94a3b8" font-size="10" text-anchor="end">3V3</text>
+    <circle cx="380" cy="445" r="5" fill="#64748b"/><text x="358" y="449" fill="#cbd5e1" font-size="10" text-anchor="end">GND</text>
+  </g>
+
+  <!-- ============================================================== -->
+  <!-- 3. RIGHT PANEL: TRAFFIC LIGHT LED MODULE & BUZZER              -->
+  <!-- ============================================================== -->
+  <g id="actuators-panel" transform="translate(980, 150)">
+    <rect x="0" y="0" width="410" height="560" rx="14" fill="#151d30" stroke="#23304c" stroke-width="2" filter="url(#shadow)"/>
+    <text x="205" y="36" fill="#ffffff" font-size="18" font-weight="bold" text-anchor="middle">OUTPUT ACTUATORS</text>
+    <text x="205" y="54" fill="#94a3b8" font-size="12" text-anchor="middle">Traffic Light Module &amp; 2-Wire Buzzer</text>
+
+    <!-- TRAFFIC LIGHT MODULE -->
+    <g transform="translate(25, 75)">
+      <rect x="0" y="0" width="180" height="330" rx="16" fill="url(#trafficGrad)" stroke="#475569" stroke-width="2" filter="url(#shadow)"/>
+      <text x="90" y="28" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle">TRAFFIC LIGHT</text>
+      <text x="90" y="44" fill="#94a3b8" font-size="10" text-anchor="middle">Mini LED Module</text>
+
+      <!-- RED -->
+      <circle cx="90" cy="85" r="28" fill="#1f2937" stroke="#374151" stroke-width="2"/>
+      <circle cx="90" cy="85" r="22" fill="#ef4444" filter="url(#glowRed)"/>
+      <text x="90" y="90" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">R</text>
+
+      <!-- YELLOW -->
+      <circle cx="90" cy="150" r="28" fill="#1f2937" stroke="#374151" stroke-width="2"/>
+      <circle cx="90" cy="150" r="22" fill="#eab308" filter="url(#glowYellow)"/>
+      <text x="90" y="155" fill="#000000" font-size="11" font-weight="bold" text-anchor="middle">Y</text>
+
+      <!-- GREEN -->
+      <circle cx="90" cy="215" r="28" fill="#1f2937" stroke="#374151" stroke-width="2"/>
+      <circle cx="90" cy="215" r="22" fill="#22c55e" filter="url(#glowGreen)"/>
+      <text x="90" y="220" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">G</text>
+
+      <!-- 4-Pin Header Block -->
+      <rect x="15" y="280" width="150" height="40" rx="6" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+      <circle cx="35" cy="300" r="6" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"/>
+      <text x="35" y="315" fill="#f87171" font-size="9" font-weight="bold" text-anchor="middle">R</text>
+      <circle cx="72" cy="300" r="6" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"/>
+      <text x="72" y="315" fill="#facc15" font-size="9" font-weight="bold" text-anchor="middle">Y</text>
+      <circle cx="108" cy="300" r="6" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"/>
+      <text x="108" y="315" fill="#4ade80" font-size="9" font-weight="bold" text-anchor="middle">G</text>
+      <circle cx="145" cy="300" r="6" fill="#64748b" stroke="#334155" stroke-width="1.5"/>
+      <text x="145" y="315" fill="#cbd5e1" font-size="8" font-weight="bold" text-anchor="middle">GND</text>
+    </g>
+
+    <!-- BUZZER (I/O & GND ONLY) -->
+    <g transform="translate(230, 120)">
+      <rect x="0" y="0" width="155" height="235" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+      <text x="77.5" y="26" fill="#fef08a" font-size="12" font-weight="bold" text-anchor="middle">BUZZER</text>
+      <text x="77.5" y="42" fill="#94a3b8" font-size="10" text-anchor="middle">I/O &amp; GND Drive</text>
+      
+      <!-- Cylinder Head -->
+      <circle cx="77.5" cy="95" r="38" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+      <circle cx="77.5" cy="95" r="14" fill="#1e293b"/>
+      <circle cx="77.5" cy="95" r="5" fill="#000000"/>
+
+      <!-- Pins: VCC (NC), I/O (GPIO 32), GND -->
+      <!-- VCC (NC) -->
+      <circle id="buzz-vcc" cx="35" cy="195" r="5" fill="#475569" stroke="#334155" stroke-width="1.5"/>
+      <text x="35" y="215" fill="#64748b" font-size="8" font-style="italic" text-anchor="middle">VCC (x)</text>
+
+      <!-- I/O (Connected to GPIO 32) -->
+      <circle id="buzz-io" cx="77.5" cy="195" r="6" fill="#fbbf24" stroke="#d97706" stroke-width="1.5"/>
+      <text x="77.5" y="215" fill="#fbbf24" font-size="9" font-weight="bold" text-anchor="middle">I/O ➔ 32</text>
+
+      <!-- GND -->
+      <circle id="buzz-gnd" cx="120" cy="195" r="6" fill="#64748b" stroke="#334155" stroke-width="1.5"/>
+      <text x="120" y="215" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">GND</text>
+    </g>
+
+    <!-- Side note box -->
+    <rect x="25" y="430" width="360" height="105" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+    <text x="40" y="455" fill="#38bdf8" font-size="12" font-weight="bold">BUZZER WIRING UPDATE (I/O &amp; GND):</text>
+    <text x="40" y="475" fill="#fbbf24" font-size="11">&bull; Buzzer I/O ➔ ESP32 GPIO 32 (Signal)</text>
+    <text x="40" y="493" fill="#cbd5e1" font-size="11">&bull; Buzzer GND ➔ ESP32 GND</text>
+    <text x="40" y="511" fill="#64748b" font-size="11">&bull; Buzzer VCC ➔ DISCARDED / NC (Tak pakai)</text>
+    <text x="40" y="528" fill="#4ade80" font-size="10">GPIO 32 HIGH = 3.3V BEEP | LOW = 0V OFF (Senyap)</text>
+  </g>
+
+  <!-- ============================================================== -->
+  <!-- WIRING INTERCONNECTIONS                                        -->
+  <!-- ============================================================== -->
+
+  <!-- 1. RED WIRE: 5V / VIN Power to MQ-7 VCC -->
+  <path d="M 850 245 L 890 245 L 890 120 L 100 120 L 100 615" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="850" cy="245" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="100" cy="615" r="6" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+  <rect x="430" y="108" width="130" height="24" rx="4" fill="#ef4444"/>
+  <text x="495" y="124" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">5V / VIN Power</text>
+
+  <!-- 2. BLACK WIRE: COMMON GROUND (GND) -->
+  <path d="M 850 280 L 910 280 L 910 740 L 160 740 L 160 615" fill="none" stroke="#64748b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="850" cy="280" r="6" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="160" cy="615" r="6" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
+  <!-- Branch to Traffic Light GND -->
+  <path d="M 910 740 L 1150 740 L 1150 525" fill="none" stroke="#64748b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="1150" cy="525" r="5" fill="#64748b"/>
+  <!-- Branch to Buzzer GND -->
+  <path d="M 1150 740 L 1330 740 L 1330 465" fill="none" stroke="#64748b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="1330" cy="465" r="5" fill="#64748b"/>
+  <rect x="430" y="728" width="130" height="24" rx="4" fill="#475569"/>
+  <text x="495" y="744" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">Common GND</text>
+
+  <!-- 3. ORANGE WIRE: MQ-7 AO DIRECT TO GPIO 34 -->
+  <path d="M 280 615 L 280 650 L 430 650 L 430 323 L 500 323" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="280" cy="615" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+  <circle cx="500" cy="323" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+  <rect x="320" y="470" width="135" height="26" rx="4" fill="#d97706"/>
+  <text x="387.5" y="487" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">AO ➔ GPIO 34</text>
+
+  <!-- 4. BUZZER I/O WIRE: GPIO 32 to Buzzer I/O Pin -->
+  <!-- ESP32 GPIO 32: (500, 388) -->
+  <!-- Buzzer I/O: (980 + 230 + 77.5 = 1287.5, 465) -->
+  <path d="M 500 388 L 440 388 L 440 140 L 950 140 L 950 390 L 1287.5 390 L 1287.5 465" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="500" cy="388" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="1287.5" cy="465" r="5" fill="#f59e0b" stroke="#ffffff" stroke-width="1.5"/>
+
+  <!-- 5. RED LED WIRE: GPIO 26 to Traffic Light Pin 'R' -->
+  <path d="M 500 488 L 450 488 L 450 700 L 960 700 L 960 550 L 1040 550 L 1040 525" fill="none" stroke="#ef4444" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="500" cy="488" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="1040" cy="525" r="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.5"/>
+
+  <!-- 6. YELLOW LED WIRE: GPIO 25 to Traffic Light Pin 'Y' -->
+  <path d="M 500 453 L 455 453 L 455 680 L 950 680 L 950 565 L 1077 565 L 1077 525" fill="none" stroke="#eab308" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="500" cy="453" r="5" fill="#eab308" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="1077" cy="525" r="5" fill="#eab308" stroke="#ffffff" stroke-width="1.5"/>
+
+  <!-- 7. GREEN LED WIRE: GPIO 27 to Traffic Light Pin 'G' -->
+  <path d="M 500 523 L 460 523 L 460 660 L 940 660 L 940 580 L 1113 580 L 1113 525" fill="none" stroke="#22c55e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="500" cy="523" r="5" fill="#22c55e" stroke="#ffffff" stroke-width="1.5"/>
+  <circle cx="1113" cy="525" r="5" fill="#22c55e" stroke="#ffffff" stroke-width="1.5"/>
+
+  <!-- ============================================================== -->
+  <!-- 4. BOTTOM PANEL: OPERATIONAL MATRIX                            -->
+  <!-- ============================================================== -->
+  <g transform="translate(40, 785)">
+    <rect x="0" y="0" width="1360" height="145" rx="12" fill="#151d30" stroke="#23304c" stroke-width="1.5" filter="url(#shadow)"/>
+    <text x="30" y="30" fill="#f8fafc" font-size="16" font-weight="bold">SYSTEM OPERATIONAL STATUS &amp; TRAFFIC LIGHT ACTUATION</text>
+    
+    <!-- Table Header -->
+    <rect x="30" y="44" width="1300" height="28" rx="4" fill="#0f172a"/>
+    <text x="45" y="62" fill="#94a3b8" font-size="12" font-weight="bold">OPERATING STATE</text>
+    <text x="250" y="62" fill="#94a3b8" font-size="12" font-weight="bold">CO GAS LEVEL (MQ-7 AO)</text>
+    <text x="480" y="62" fill="#94a3b8" font-size="12" font-weight="bold">TRAFFIC LIGHT LED</text>
+    <text x="730" y="62" fill="#94a3b8" font-size="12" font-weight="bold">BUZZER (I/O @ GPIO 32)</text>
+    <text x="1000" y="62" fill="#94a3b8" font-size="12" font-weight="bold">SERIAL MONITOR / STATUS</text>
+
+    <!-- Row 1: Merah -->
+    <text x="45" y="88" fill="#f87171" font-size="12" font-weight="bold">1. Alarm Zon Merah</text>
+    <text x="250" y="88" fill="#fca5a5" font-size="12">ADC &ge; 1200 (Bahaya Gas!)</text>
+    <circle cx="490" cy="84" r="6" fill="#ef4444" filter="url(#glowRed)"/>
+    <text x="505" y="88" fill="#fca5a5" font-size="12" font-weight="bold">RED ON (Pin R / GPIO 26)</text>
+    <text x="730" y="88" fill="#ef4444" font-size="12" font-weight="bold">ON (I/O = HIGH BEEP)</text>
+    <text x="1000" y="88" fill="#fca5a5" font-size="12" font-weight="bold">[RED - DANGER GAS!]</text>
+
+    <!-- Row 2: Kuning -->
+    <text x="45" y="110" fill="#facc15" font-size="12" font-weight="bold">2. Zon Sederhana (Amaran)</text>
+    <text x="250" y="110" fill="#fef08a" font-size="12">900 &le; ADC &le; 1100 (Kuning)</text>
+    <circle cx="490" cy="106" r="6" fill="#eab308" filter="url(#glowYellow)"/>
+    <text x="505" y="110" fill="#facc15" font-size="12" font-weight="bold">YELLOW ON (Pin Y / GPIO 25)</text>
+    <text x="730" y="110" fill="#94a3b8" font-size="12">OFF (I/O = LOW Silence)</text>
+    <text x="1000" y="110" fill="#cbd5e1" font-size="12">[YELLOW - WARNING]</text>
+
+    <!-- Row 3: Hijau -->
+    <text x="45" y="132" fill="#4ade80" font-size="12" font-weight="bold">3. Zon Selamat / Normal</text>
+    <text x="250" y="132" fill="#86efac" font-size="12">600 &le; ADC &le; 800 (Safe Level)</text>
+    <circle cx="490" cy="128" r="6" fill="#22c55e" filter="url(#glowGreen)"/>
+    <text x="505" y="132" fill="#86efac" font-size="12" font-weight="bold">GREEN ON (Pin G / GPIO 27)</text>
+    <text x="730" y="132" fill="#94a3b8" font-size="12">OFF (I/O = LOW Silence)</text>
+    <text x="1000" y="132" fill="#cbd5e1" font-size="12">[GREEN - AIR SAFE]</text>
+  </g>
+</svg>

@@ -1,0 +1,435 @@
+{
+  "uid": "grp3-iot-sec-centre",
+  "title": "grp3 IoT Security Centre",
+  "tags": [
+    "iot-sec",
+    "grp3",
+    "lab7",
+    "campus-gas-monitoring"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-12h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Security Events (All Layers)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "from(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"secevents\" and r._field == \"count\")\n  |> group()\n  |> sum()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "0"
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Active Security Alerts",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "from(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"alerts\" and r._field == \"count\")\n  |> group()\n  |> sum()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
+              }
+            ]
+          },
+          "noValue": "0"
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Access Denials (ACL / 4103)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "from(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"secevents\" and r._field == \"count\")\n  |> filter(fn: (r) => r.type == \"mqtt_acl_deny\" or r.type == \"cse_denied\")\n  |> group()\n  |> sum()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "0"
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "oneM2M CSE Violations",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "from(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"secevents\" and r._field == \"count\")\n  |> filter(fn: (r) => r.type =~ /cse_|tls_no_client_cert/)\n  |> group()\n  |> sum()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "0"
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Authentication & Access Failures per Minute (by Type)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 15,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "// Authentication failures per minute, by type\nfrom(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"secevents\" and r._field == \"count\")\n  |> filter(fn: (r) => r.type =~ /fail|invalid|no_client_cert|mismatch|denied/)\n  |> group(columns: [\"type\"])\n  |> aggregateWindow(every: 1m, fn: sum, createEmpty: false)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 75,
+            "lineWidth": 1,
+            "barAlignment": 0
+          },
+          "unit": "short"
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "sum",
+            "max"
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "bargauge",
+      "title": "Access Denials by Identity (Broker ACL & oneM2M)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 4,
+        "w": 9,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "// Access denials by identity (broker ACL and oneM2M 4103)\nfrom(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"secevents\" and r._field == \"count\")\n  |> filter(fn: (r) => r.type == \"mqtt_acl_deny\" or r.type == \"cse_denied\" or r.type == \"cse_origin_mismatch\")\n  |> group(columns: [\"identity\"])\n  |> sum()"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Recent Security Alerts (Real-Time Detection \u2014 Target TTD < 60 s)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "// Recent alerts (table panel)\nfrom(bucket: \"security\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"alerts\" and r._field == \"detail\")\n  |> group()\n  |> sort(columns: [\"_time\"], desc: true)\n  |> keep(columns: [\"_time\", \"severity\", \"rule\", \"source\", \"_value\"])\n  |> rename(columns: {_time: \"Time\", severity: \"Severity\", rule: \"Rule\", source: \"Source\", _value: \"Detail\"})\n  |> limit(n: 20)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Severity"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "critical": {
+                        "color": "dark-red",
+                        "index": 0,
+                        "text": "CRITICAL"
+                      }
+                    }
+                  },
+                  {
+                    "type": "value",
+                    "options": {
+                      "high": {
+                        "color": "orange",
+                        "index": 1,
+                        "text": "HIGH"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Time",
+            "desc": true
+          }
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Gas Sensor Message Rate per Device (Welford Baseline Input)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "// Message rate per device (Flow 4 rates measurement)\nfrom(bucket: \"security\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"rates\" and r._field == \"rate\")\n  |> group(columns: [\"device\"])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "pointSize": 5,
+            "showPoints": "always"
+          }
+        }
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Device Inventory (Last Seen per Gas Node)",
+      "datasource": {
+        "type": "influxdb",
+        "uid": "bg80hj7gr12wwb"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "query": "// Device inventory (last seen per gas sensor device)\nfrom(bucket: \"security\")\n  |> range(start: -24h)\n  |> filter(fn: (r) => r._measurement == \"rates\" and r._field == \"rate\")\n  |> group(columns: [\"device\"])\n  |> last()\n  |> group()\n  |> keep(columns: [\"device\", \"_value\", \"_time\"])\n  |> rename(columns: {device: \"Device CN\", _value: \"Last Window Rate\", _time: \"Last Seen\"})"
+        }
+      ],
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 10,
+      "type": "text",
+      "title": "Certificate Expiry Inventory (Campus-GasSafety-CA)",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 11
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "### Campus-GasSafety-CA (grp3) Certificate Inventory & Expiry\n| Entity | Subject CN | Expires (UTC) | Serial Prefix | Status |\n|---|---|---|---|---|\n| `Root CA` | `Campus-GasSafety-CA` | Dec 20 22:14:53 2031 GMT | `0E2A189E7EBC...` | \ud83d\udfe2 Active |\n| `MQTT Broker` | `gw.grp3.lab` | Mar 25 22:14:53 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `oneM2M nginx` | `mobius.grp3.lab` | Mar 26 05:18:41 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `Bridge Service` | `bridge` | Mar 25 22:14:53 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `Log Shipper` | `logshipper` | Mar 26 05:18:40 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `Dashboard (NR)` | `dashboard` | Mar 26 05:18:41 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `Admin Client` | `admin` | Mar 26 05:18:41 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `gas_node_01` | `gas_node_01` | Mar 25 22:14:53 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n| `gas_node_02` | `gas_node_02` | Mar 25 22:14:54 2029 GMT | `5067A323C263...` | \ud83d\udd34 **REVOKED** |\n| `gas_node_02b` | `gas_node_02b` | Mar 26 05:50:59 2029 GMT | `5067A323C263...` | \ud83d\udfe2 Active |\n\n*CRL enforced on Mosquitto (`crlfile`) and nginx (`ssl_crl`).*"
+      }
+    }
+  ]
+}

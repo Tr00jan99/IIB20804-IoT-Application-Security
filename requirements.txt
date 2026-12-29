@@ -1,0 +1,7 @@
+flask>=3.0.0
+paho-mqtt>=1.6.1
+mysql-connector-python>=8.4.0
+pyserial>=3.5
+cryptography>=42.0.0
+psutil>=5.9.0
+platformio>=6.1.15
