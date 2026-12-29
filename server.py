@@ -18,7 +18,7 @@ import socket
 import urllib.request
 import concurrent.futures
 from datetime import datetime, timezone
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, request, send_from_directory
 import paho.mqtt.client as mqtt
 import mysql.connector
 import serial
@@ -1295,6 +1295,11 @@ def index():
         with open(dashboard_path, "r", encoding="utf-8") as f:
             return f.read()
     return "<h1>Dashboard file not found.</h1>"
+
+
+@app.route("/assets/<path:filename>")
+def serve_assets(filename):
+    return send_from_directory(os.path.join(BASE_DIR, "assets"), filename)
 
 
 @app.route("/api/latest")
