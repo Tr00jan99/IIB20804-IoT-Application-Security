@@ -239,15 +239,16 @@ def ensure_mosquitto_mtls_broker():
 current_data = {
     "id": 0,
     "device_id": "gas_sensor01",
-    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    "raw_adc": 720,
-    "voltage": 0.58,
-    "gas_state": "SAFE",
+    "timestamp": "--",
+    "has_real_reading": False,
+    "raw_adc": 0,
+    "voltage": 0.0,
+    "gas_state": "WAITING",
     "buzzer_active": False,
-    "traffic_light": "GREEN",
+    "traffic_light": "OFF",
     "cert_verified": True,
     "cert_status": "VERIFIED",
-    "cert_reason": "X.509 mTLS + ECDSA-SHA256 Verified",
+    "cert_reason": "Waiting for real ESP32 hardware stream...",
     "cert_serial": "",
     "cert_issuer": "UniKL-MIIT-Campus-IoT-Root-CA",
     "cert_subject": "gas_sensor01",
@@ -261,12 +262,12 @@ current_data = {
     "mqtt_port": MQTT_TLS_PORT,
     "mysql_connected": False,
     "serial_connected": False,
-    "com_port": "None",
+    "com_port": "Disconnected",
     "total_sql_records": 0,
-    "gas_ppm": 58.0,
+    "gas_ppm": 0.0,
     "ubuntu_connected": False,
     "ubuntu_target_ip": "192.168.135.152",
-    "ubuntu_active_ip": "Scanning...",
+    "ubuntu_active_ip": "Auto-Scanning...",
     "ubuntu_mqtt_sent": 0,
     "ubuntu_onem2m_sent": 0,
     "ubuntu_last_status": "Auto-scanning for ubunturaVM (:8883)...",
@@ -529,6 +530,7 @@ def process_signed_sensor_packet(device_id, seq, adc, voltage, cert_serial, sig_
         current_data["id"] = row_id if row_id else current_data["total_sql_records"]
         current_data["device_id"] = device_id
         current_data["timestamp"] = now_str
+        current_data["has_real_reading"] = True
         current_data["raw_adc"] = adc
         current_data["voltage"] = voltage
         current_data["gas_ppm"] = ppm_val
@@ -629,23 +631,27 @@ SERIAL_REGEX = re.compile(
 
 
 def serial_worker():
-    global sim_seq_counter
-    last_stream_time = 0
+    """Strictly reads REAL physical ESP32 hardware packets over USB Serial (ZERO dummy/simulated data generation)."""
+    was_connected = None
     while True:
         try:
             com_port = None
             ports = list(serial.tools.list_ports.comports())
             for p in ports:
-                if "CP210" in p.description or "CH340" in p.description or "COM10" in p.device:
-                    com_port = p.device
-                    break
+                desc = (p.description or "").upper()
+                if any(k in desc for k in ["CP210", "CH340", "CH9102", "FTDI", "USB SERIAL", "USB-SERIAL", "UART"]) or "COM10" in p.device:
+                    if "BLUETOOTH" not in desc:
+                        com_port = p.device
+                        break
 
             if com_port:
-                current_data["com_port"] = com_port
                 try:
                     ser = serial.Serial(com_port, 115200, timeout=1)
-                    current_data["serial_connected"] = True
-                    print(f"\n{C_GREEN}[HARDWARE LINK ONLINE]{C_RESET} Verifying live ECDSA-signed sensor packets from ESP32 on {com_port}...\n")
+                    with data_lock:
+                        current_data["com_port"] = com_port
+                        current_data["serial_connected"] = True
+                    was_connected = True
+                    print(f"\n{C_GREEN}[HARDWARE LINK ONLINE]{C_RESET} Streaming 100% REAL ECDSA-signed sensor packets from ESP32 on {com_port}...\n")
 
                     while True:
                         line = ser.readline().decode("utf-8", errors="ignore").strip()
@@ -667,27 +673,42 @@ def serial_worker():
                                     source="HARDWARE"
                                 )
                             else:
-                                # Legacy unsigned firmware line check -> reject if unsigned!
                                 legacy_m = re.search(r"ADC:\s*(\d+)", line)
                                 if legacy_m:
                                     raw_adc = int(legacy_m.group(1))
                                     process_signed_sensor_packet("gas_sensor01", 0, raw_adc, 0.0, "NONE", "UNSIGNED", source="HARDWARE")
                         time.sleep(0.02)
                 except (serial.SerialException, PermissionError):
-                    current_data["serial_connected"] = False
-                    time.sleep(2)
+                    try:
+                        ser.close()
+                    except Exception:
+                        pass
+                    with data_lock:
+                        current_data["serial_connected"] = False
+                        current_data["has_real_reading"] = False
+                        current_data["com_port"] = "Disconnected"
+                        current_data["gas_state"] = "WAITING"
+                        snap = dict(current_data)
+                        snap["security_event"] = "HARDWARE_STATUS"
+                    broadcast_sse(snap)
+                    time.sleep(1.5)
             else:
-                current_data["serial_connected"] = False
-                now = time.time()
-                if now - last_stream_time >= 2.0:
-                    last_stream_time = now
-                    sim_seq_counter += 1
-                    sig_hex, cert_ser = sign_canonical_for_authorized_sim("gas_sensor01", sim_seq_counter, 720, 0.58)
-                    process_signed_sensor_packet("gas_sensor01", sim_seq_counter, 720, 0.58, cert_ser, sig_hex, source="SIMULATED")
-                time.sleep(0.5)
+                if was_connected is not False:
+                    was_connected = False
+                    with data_lock:
+                        current_data["serial_connected"] = False
+                        current_data["has_real_reading"] = False
+                        current_data["com_port"] = "Disconnected"
+                        current_data["gas_state"] = "WAITING"
+                        snap = dict(current_data)
+                        snap["security_event"] = "HARDWARE_STATUS"
+                    print(f"{C_YELLOW}[WAITING FOR ESP32]{C_RESET} No ESP32 USB detected. Standing by for REAL sensor hardware (Zero dummy data mode)...")
+                    broadcast_sse(snap)
+                time.sleep(1.0)
         except Exception:
-            current_data["serial_connected"] = False
-            time.sleep(1)
+            with data_lock:
+                current_data["serial_connected"] = False
+            time.sleep(1.0)
 
 
 # ===== LAB 7 UBUNTU GATEWAY (ubunturaVM -> MQTTS :8883 & oneM2M :8443 -> GRAFANA :3000) =====
@@ -886,9 +907,12 @@ def connect_ubuntu_mtls_client(target_ip: str):
 
 
 def publish_to_ubuntu_grafana(custom_payload: dict = None, custom_topic: str = None, also_onem2m: bool = True):
-    """Publishes live sensor reading to ubunturaVM Mosquitto :8883 -> Node-RED Flow 4 -> InfluxDB -> Grafana."""
+    """Publishes REAL live sensor reading to ubunturaVM Mosquitto :8883 -> Node-RED Flow 4 -> InfluxDB -> Grafana."""
     if not current_data["ubuntu_connected"] or ubuntu_mqtt_client is None:
         return False, "Ubuntu Gateway (:8883) not reachable yet"
+
+    if custom_payload is None and not (current_data["serial_connected"] and current_data["has_real_reading"]):
+        return False, "Standing by for real ESP32 hardware reading..."
 
     topic = custom_topic or LAB7_MQTT_TOPIC
     with data_lock:
@@ -1109,6 +1133,10 @@ while True:
                 mqtt_pub("telemetry/gas_node_02/gas", {"device": "gas_node_01", "gas_ppm": 220})
                 print("\033[91m[DEMO A2 ACL]\033[0m Triggered cross-topic telemetry/gas_node_02/gas -> Grafana Access Denials updated!")
 
+        if not d.get("has_real_reading"):
+            time.sleep(2.0)
+            continue
+
         payload = {
             "device": "gas_node_01",
             "gas_ppm": d.get("gas_ppm", 45.0),
@@ -1158,6 +1186,7 @@ def api_ubuntu_pull():
         cmds = list(ubuntu_pull_queue)
         ubuntu_pull_queue.clear()
         snap = {
+            "has_real_reading": bool(current_data["serial_connected"] and current_data["has_real_reading"]),
             "raw_adc": current_data["raw_adc"],
             "voltage": current_data["voltage"],
             "gas_ppm": current_data["gas_ppm"],
@@ -1346,11 +1375,54 @@ def api_history():
     return jsonify(records)
 
 
+@app.route("/api/clear", methods=["POST"])
+def api_clear_data():
+    """Wipes all previous telemetry & audit records from MySQL and SQLite, resetting row IDs to #1."""
+    if current_data["mysql_connected"]:
+        conn = get_mysql_connection()
+        if conn:
+            try:
+                cur = conn.cursor()
+                cur.execute("TRUNCATE TABLE sensor_readings;")
+                cur.execute("TRUNCATE TABLE security_audit_logs;")
+                cur.close()
+            except Exception:
+                pass
+
+    try:
+        sconn = sqlite3.connect(SQLITE_DB)
+        scur = sconn.cursor()
+        scur.execute("DELETE FROM sensor_readings;")
+        try:
+            scur.execute("DELETE FROM sqlite_sequence WHERE name='sensor_readings';")
+        except Exception:
+            pass
+        sconn.commit()
+        sconn.close()
+    except Exception:
+        pass
+
+    with data_lock:
+        current_data["total_sql_records"] = 0
+        current_data["id"] = 0
+        current_data["rejected_attacks"] = 0
+        current_data["last_attack_msg"] = "None (0 attacks blocked)"
+        current_data["ubuntu_mqtt_sent"] = 0
+        current_data["ubuntu_onem2m_sent"] = 0
+        snap = dict(current_data)
+        snap["security_event"] = "DB_CLEARED"
+
+    print(f"{C_YELLOW}{C_BOLD}[DATABASE CLEARED]{C_RESET} All previous SENSOR DB records wiped clean! Ready for fresh REAL ESP32 readings (#1)...")
+    broadcast_sse(snap)
+    return jsonify({"ok": True, "total_sql_records": 0})
+
+
 @app.route("/api/publish", methods=["POST"])
 def api_publish():
+    """Only permits security rejection demonstrations (FAKE_CERT / TAMPERED_VALUE); blocks dummy telemetry injection."""
     global sim_seq_counter
     data = request.json or {}
-    adc = int(data.get("adc", 720))
+    adc = int(data.get("adc", 1450))
     dev = data.get("device", "gas_sensor01")
     volt = round((adc / 4095.0) * 3.3, 2)
     attack_mode = data.get("attack_mode", None)
@@ -1358,7 +1430,6 @@ def api_publish():
     sim_seq_counter += 1
 
     if attack_mode == "FAKE_CERT":
-        # Simulate rogue hacker injecting fake sensor reading with an untrusted certificate
         ok, code, reason = process_signed_sensor_packet(
             device_id="rogue_hacker_node",
             seq=sim_seq_counter,
@@ -1371,12 +1442,11 @@ def api_publish():
         return jsonify({"status": "blocked", "verdict": code, "reason": reason, "rejected_attacks": current_data["rejected_attacks"]})
 
     elif attack_mode == "TAMPERED_VALUE":
-        # Sign ADC=720 legitimately, then MITM attacker modifies ADC in transit to 1350 (or vice versa)!
         legit_sig, cert_ser = sign_canonical_for_authorized_sim(dev, sim_seq_counter, 720, 0.58)
         ok, code, reason = process_signed_sensor_packet(
             device_id=dev,
             seq=sim_seq_counter,
-            adc=adc,  # Tampered ADC != 720 signed value!
+            adc=adc,
             voltage=volt,
             cert_serial=cert_ser,
             sig_hex=legit_sig,
@@ -1384,10 +1454,7 @@ def api_publish():
         )
         return jsonify({"status": "blocked", "verdict": code, "reason": reason, "rejected_attacks": current_data["rejected_attacks"]})
 
-    # Normal authorized dashboard test trigger (signed with valid device certificate)
-    sig_hex, cert_ser = sign_canonical_for_authorized_sim(dev, sim_seq_counter, adc, volt)
-    ok, code, reason = process_signed_sensor_packet(dev, sim_seq_counter, adc, volt, cert_ser, sig_hex, source="API")
-    return jsonify({"status": "success" if ok else "blocked", "adc": adc, "state": current_data["gas_state"], "cert_status": code})
+    return jsonify({"status": "ignored", "reason": "Dummy telemetry disabled — system accepts REAL ESP32 hardware readings only"}), 403
 
 
 @app.route("/api/stream")

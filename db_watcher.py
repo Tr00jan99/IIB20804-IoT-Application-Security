@@ -125,9 +125,33 @@ if initial_rows:
     for r in initial_rows:
         print_row(r)
 
+def get_max_record_id():
+    try:
+        conn = mysql.connector.connect(host=MYSQL_HOST, user=MYSQL_USER, password=MYSQL_PASS, database=MYSQL_DB, autocommit=True)
+        cur = conn.cursor()
+        cur.execute("SELECT COALESCE(MAX(id), 0) FROM sensor_readings;")
+        val = cur.fetchone()[0]
+        cur.close()
+        conn.close()
+        return int(val or 0)
+    except Exception:
+        try:
+            sconn = sqlite3.connect(SQLITE_DB)
+            scur = sconn.cursor()
+            scur.execute("SELECT COALESCE(MAX(id), 0) FROM sensor_readings;")
+            val = scur.fetchone()[0]
+            sconn.close()
+            return int(val or 0)
+        except Exception:
+            return 0
+
+
 while True:
     try:
         time.sleep(0.7)
+        if last_seen_id > 0 and get_max_record_id() == 0:
+            last_seen_id = 0
+            print(f"\n{C_YELLOW}{C_BOLD}[DATABASE CLEARED]{C_RESET} Previous records wiped clean — streaming fresh REAL ESP32 readings from #1...\n")
         new_rows, engine = get_latest_records(after_id=last_seen_id)
         if new_rows:
             for r in new_rows:

@@ -542,6 +542,8 @@
     .action-btn:hover { background: rgba(168, 85, 247, 0.38); color: #ffffff; }
     .action-btn.cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
     .action-btn.cyan:hover { background: rgba(56, 189, 248, 0.28); color: #ffffff; }
+    .action-btn.red { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.42); color: #fca5a5; }
+    .action-btn.red:hover { background: rgba(239, 68, 68, 0.32); color: #ffffff; }
 
     /* ===== BADGE PILLS ===== */
     .badge-pill {
@@ -682,21 +684,21 @@
             <div class="traffic-housing" title="3-Color LED Traffic Light">
               <div class="tl-lamp red" id="tlRed"></div>
               <div class="tl-lamp yellow" id="tlYellow"></div>
-              <div class="tl-lamp green lit" id="tlGreen"></div>
+              <div class="tl-lamp green" id="tlGreen"></div>
             </div>
             <div class="siren-mini">
               <div class="buzzer-disc" id="buzzerDisc">
                 <div class="buzzer-hole"></div>
               </div>
-              <span style="font-size:0.66rem; color:var(--text-muted); font-weight:600; text-align:center;" id="buzzerLabel">Silent</span>
+              <span style="font-size:0.66rem; color:var(--text-muted); font-weight:600; text-align:center;" id="buzzerLabel">Standby</span>
             </div>
           </div>
 
-          <div class="metric-display safe" id="metricCard">
-            <div class="metric-label">Filtered ADC Telemetry</div>
-            <div class="metric-value" id="adcValue">720</div>
-            <div class="metric-sub" id="voltageValue">0.58 V &bull; 58.0 PPM</div>
-            <div class="state-badge safe" id="stateBadge">NORMAL (SAFE AIR)</div>
+          <div class="metric-display" id="metricCard">
+            <div class="metric-label">Real Hardware ADC (No Dummy)</div>
+            <div class="metric-value" id="adcValue" style="color:#94a3b8;">--</div>
+            <div class="metric-sub" id="voltageValue">Waiting for ESP32 USB...</div>
+            <div class="state-badge warning" id="stateBadge">WAITING FOR ESP32</div>
           </div>
         </div>
 
@@ -727,13 +729,11 @@
 
         <div id="attackBanner"></div>
 
-        <div style="display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <div class="btn-group-label">Intrusion Rejection Test (Blocked &bull; Never Saved to DB)</div>
           <div class="btn-row">
-            <button class="sim-btn safe" onclick="simulateData(720)">Safe (720)</button>
-            <button class="sim-btn warn" onclick="simulateData(980)">Warn (980)</button>
-            <button class="sim-btn danger" onclick="simulateData(1280)">Alert (1280)</button>
-            <button class="sim-btn danger dashed" onclick="simulateAttack('FAKE_CERT', 1450)" title="Simulate Untrusted Certificate Injection">🕵️ Fake Cert</button>
-            <button class="sim-btn warn dashed" onclick="simulateAttack('TAMPERED_VALUE', 1390)" title="Simulate MITM Payload Tampering">⚠️ Tamper</button>
+            <button class="sim-btn danger dashed" onclick="simulateAttack('FAKE_CERT', 1450)" title="Simulate Untrusted Certificate Injection">🕵️ Test Fake Cert Block</button>
+            <button class="sim-btn warn dashed" onclick="simulateAttack('TAMPERED_VALUE', 1390)" title="Simulate MITM Payload Tampering">⚠️ Test MITM Tamper Block</button>
           </div>
         </div>
       </div>
@@ -796,7 +796,10 @@
             <div class="card-title">🗄️ SENSOR DB</div>
             <span id="totalRecordsBadge" class="badge-pill safe">0 Records (Unlimited)</span>
           </div>
-          <button class="action-btn cyan" onclick="downloadCSV()">Export CSV</button>
+          <div style="display:flex; gap:6px;">
+            <button class="action-btn red" id="btnClearDb" onclick="clearAllData()" title="Wipe all previous records and reset ID to #1">🗑️ Clear Data</button>
+            <button class="action-btn cyan" onclick="downloadCSV()">Export CSV</button>
+          </div>
         </div>
 
         <div class="table-wrapper">
@@ -1065,7 +1068,88 @@
     });
 
     // ===== UI UPDATE FUNCTION =====
+    function resetVisualTableAndChart(msgText) {
+      chartLabels.length = 0;
+      chartAdcData.length = 0;
+      chartVoltData.length = 0;
+      gasChart.update();
+      lastRenderedRowKey = "";
+      const tbody = document.getElementById('telemetryTableBody');
+      if (tbody) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">${msgText}</td></tr>`;
+      }
+      const dbBadge = document.getElementById('totalRecordsBadge');
+      if (dbBadge) dbBadge.innerText = '0 Records (Unlimited)';
+      const banner = document.getElementById('attackBanner');
+      if (banner) banner.style.display = 'none';
+    }
+
+    function updateStatusHeaderBadges(data) {
+      const dotSerial = document.getElementById('dotSerial');
+      const labelSerial = document.getElementById('labelSerial');
+      if (data.serial_connected) {
+        dotSerial.className = "status-dot online";
+        labelSerial.innerText = `ESP32: ${data.com_port} (REAL)`;
+      } else {
+        dotSerial.className = "status-dot";
+        labelSerial.innerText = "ESP32: Disconnected";
+      }
+
+      const labelMqtt = document.getElementById('labelMqtt');
+      if (labelMqtt && data.mqtt_port) {
+        labelMqtt.innerText = data.mqtt_tls ? `MQTTS: ${data.mqtt_port}` : `MQTT: ${data.mqtt_port}`;
+      }
+      if (data.cert_serial) {
+        const cSer = document.getElementById('certSerialText');
+        const cSig = document.getElementById('certSigText');
+        const cSub = document.getElementById('certSubjectText');
+        const cIss = document.getElementById('certIssuerText');
+        if (cSer) cSer.innerText = data.cert_serial;
+        if (cSig) cSig.innerText = data.signature_short ? `${data.signature_short} (#${data.packet_seq || 0})` : 'Waiting ESP32...';
+        if (cSub && data.cert_subject) cSub.innerText = data.cert_subject;
+        if (cIss && data.cert_issuer) cIss.innerText = data.cert_issuer;
+      }
+
+      if (data.total_sql_records !== undefined) {
+        const dbBadge = document.getElementById('totalRecordsBadge');
+        const labelDb = document.getElementById('labelDb');
+        if (dbBadge) dbBadge.innerText = `${data.total_sql_records.toLocaleString()} Records (Unlimited)`;
+        if (labelDb) labelDb.innerText = `SENSOR DB`;
+      }
+
+      if (data.ubuntu_connected !== undefined) {
+        const dotUb = document.getElementById('dotUbuntu');
+        const lblUb = document.getElementById('labelUbuntu');
+        const pillUb = document.getElementById('ubuntuBridgePill');
+        const sentUb = document.getElementById('ubuntuSentCount');
+        const m2mUb = document.getElementById('ubuntuM2mCount');
+        const msgUb = document.getElementById('ubuntuStatusMsg');
+        const btnGraf = document.getElementById('btnOpenGrafana');
+
+        if (sentUb) sentUb.innerText = data.ubuntu_mqtt_sent || 0;
+        if (m2mUb) m2mUb.innerText = data.ubuntu_onem2m_sent || 0;
+        if (msgUb && data.ubuntu_last_status) msgUb.innerText = data.ubuntu_last_status;
+        if (btnGraf && data.ubuntu_grafana_url) btnGraf.href = data.ubuntu_grafana_url;
+
+        if (data.ubuntu_connected) {
+          if (dotUb) dotUb.className = 'status-dot online';
+          if (lblUb) lblUb.innerText = `GRAFANA: ${data.ubuntu_active_ip}`;
+          if (pillUb) { pillUb.className = 'badge-pill safe'; pillUb.innerText = 'LIVE -> GRAFANA'; }
+        } else {
+          if (dotUb) dotUb.className = 'status-dot';
+          if (lblUb) lblUb.innerText = 'GRAFANA: Auto-Scan';
+          if (pillUb) { pillUb.className = 'badge-pill warning'; pillUb.innerText = 'AUTO-SCAN :8883'; }
+        }
+      }
+    }
+
     function updateDashboardUI(data) {
+      if (data.security_event === 'DB_CLEARED') {
+        resetVisualTableAndChart('Database cleared — waiting for live REAL ESP32 sensor readings...');
+        updateStatusHeaderBadges(data);
+        return;
+      }
+
       if (data.security_event === 'REJECTED_SPOOF') {
         const banner = document.getElementById('attackBanner');
         const box = document.getElementById('certSecurityBox');
@@ -1087,13 +1171,7 @@
         return;
       }
 
-      const adc = data.raw_adc;
-      const volt = data.voltage;
-      const ppm = data.gas_ppm !== undefined ? data.gas_ppm : ((adc / 850) * 80).toFixed(1);
-      const state = data.gas_state;
-
-      document.getElementById('adcValue').innerText = adc;
-      document.getElementById('voltageValue').innerText = `${volt.toFixed(2)} V • ${Number(ppm).toFixed(1)} PPM`;
+      updateStatusHeaderBadges(data);
 
       const tlRed = document.getElementById('tlRed');
       const tlYellow = document.getElementById('tlYellow');
@@ -1102,6 +1180,36 @@
       const buzzerLabel = document.getElementById('buzzerLabel');
       const metricCard = document.getElementById('metricCard');
       const stateBadge = document.getElementById('stateBadge');
+      const adcEl = document.getElementById('adcValue');
+      const voltEl = document.getElementById('voltageValue');
+
+      // STRICT REAL-HARDWARE CHECK: If ESP32 USB is unplugged or no real reading yet, show offline waiting state (NO DUMMY DATA!)
+      if (!data.serial_connected || !data.has_real_reading) {
+        tlRed.classList.remove('lit');
+        tlYellow.classList.remove('lit');
+        tlGreen.classList.remove('lit');
+        buzzerDisc.classList.remove('alarming');
+        buzzerLabel.innerText = "Standby";
+        buzzerLabel.style.color = "var(--text-muted)";
+        metricCard.classList.remove('safe', 'warning', 'danger');
+        stateBadge.className = 'state-badge warning';
+        stateBadge.innerText = 'WAITING FOR ESP32 USB';
+        adcEl.style.color = '#94a3b8';
+        adcEl.innerText = '--';
+        voltEl.innerText = 'Plug in ESP32 sensor (Real output only)';
+        document.body.classList.remove('alarm-active');
+        stopEmergencySiren();
+        return;
+      }
+
+      adcEl.style.color = '';
+      const adc = data.raw_adc;
+      const volt = data.voltage;
+      const ppm = data.gas_ppm !== undefined ? data.gas_ppm : ((adc / 850) * 80).toFixed(1);
+      const state = data.gas_state;
+
+      adcEl.innerText = adc;
+      voltEl.innerText = `${volt.toFixed(2)} V • ${Number(ppm).toFixed(1)} PPM`;
 
       tlRed.classList.remove('lit');
       tlYellow.classList.remove('lit');
@@ -1140,63 +1248,6 @@
         stateBadge.classList.add('safe');
         stateBadge.innerText = "NORMAL (SAFE AIR)";
         stopEmergencySiren();
-      }
-
-      const dotSerial = document.getElementById('dotSerial');
-      const labelSerial = document.getElementById('labelSerial');
-      if (data.serial_connected) {
-        dotSerial.className = "status-dot online";
-        labelSerial.innerText = `ESP32: ${data.com_port}`;
-      } else {
-        dotSerial.className = "status-dot";
-        labelSerial.innerText = "ESP32: Standby";
-      }
-
-      const labelMqtt = document.getElementById('labelMqtt');
-      if (labelMqtt && data.mqtt_port) {
-        labelMqtt.innerText = data.mqtt_tls ? `MQTTS: ${data.mqtt_port}` : `MQTT: ${data.mqtt_port}`;
-      }
-      if (data.cert_serial) {
-        const cSer = document.getElementById('certSerialText');
-        const cSig = document.getElementById('certSigText');
-        const cSub = document.getElementById('certSubjectText');
-        const cIss = document.getElementById('certIssuerText');
-        if (cSer) cSer.innerText = data.cert_serial;
-        if (cSig) cSig.innerText = data.signature_short ? `${data.signature_short} (#${data.packet_seq || 0})` : 'Verified';
-        if (cSub && data.cert_subject) cSub.innerText = data.cert_subject;
-        if (cIss && data.cert_issuer) cIss.innerText = data.cert_issuer;
-      }
-
-      if (data.total_sql_records !== undefined) {
-        const dbBadge = document.getElementById('totalRecordsBadge');
-        const labelDb = document.getElementById('labelDb');
-        if (dbBadge) dbBadge.innerText = `${data.total_sql_records.toLocaleString()} Records (Unlimited)`;
-        if (labelDb) labelDb.innerText = `SENSOR DB`;
-      }
-
-      if (data.ubuntu_connected !== undefined) {
-        const dotUb = document.getElementById('dotUbuntu');
-        const lblUb = document.getElementById('labelUbuntu');
-        const pillUb = document.getElementById('ubuntuBridgePill');
-        const sentUb = document.getElementById('ubuntuSentCount');
-        const m2mUb = document.getElementById('ubuntuM2mCount');
-        const msgUb = document.getElementById('ubuntuStatusMsg');
-        const btnGraf = document.getElementById('btnOpenGrafana');
-
-        if (sentUb) sentUb.innerText = data.ubuntu_mqtt_sent || 0;
-        if (m2mUb) m2mUb.innerText = data.ubuntu_onem2m_sent || 0;
-        if (msgUb && data.ubuntu_last_status) msgUb.innerText = data.ubuntu_last_status;
-        if (btnGraf && data.ubuntu_grafana_url) btnGraf.href = data.ubuntu_grafana_url;
-
-        if (data.ubuntu_connected) {
-          if (dotUb) dotUb.className = 'status-dot online';
-          if (lblUb) lblUb.innerText = `GRAFANA: ${data.ubuntu_active_ip}`;
-          if (pillUb) { pillUb.className = 'badge-pill safe'; pillUb.innerText = 'LIVE -> GRAFANA'; }
-        } else {
-          if (dotUb) dotUb.className = 'status-dot';
-          if (lblUb) lblUb.innerText = 'GRAFANA: Auto-Scan';
-          if (pillUb) { pillUb.className = 'badge-pill warning'; pillUb.innerText = 'AUTO-SCAN :8883'; }
-        }
       }
 
       prependLiveTableRow(data);
@@ -1257,22 +1308,32 @@
         .then(res => res.json())
         .then(rows => {
           const tbody = document.getElementById('telemetryTableBody');
-          if (!rows || rows.length === 0) return;
+          const dbBadge = document.getElementById('totalRecordsBadge');
+          if (!rows || rows.length === 0) {
+            if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">No records yet — waiting for real ESP32 sensor readings...</td></tr>';
+            if (dbBadge) dbBadge.innerText = '0 Records (Unlimited)';
+            return;
+          }
 
           tbody.innerHTML = rows.map(r => `<tr>${buildRowHTML(r)}</tr>`).join('');
-          const dbBadge = document.getElementById('totalRecordsBadge');
           if (dbBadge) dbBadge.innerText = `${rows.length.toLocaleString()} Records (Unlimited)`;
         })
         .catch(err => console.log("Table fetch error:", err));
     }
 
-    function simulateData(adc) {
-      initAudio();
-      fetch('/api/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ adc: adc, device: 'gas_sensor01' })
-      }).then(res => res.json());
+    function clearAllData() {
+      if (!confirm("Padam semua rekod sensor sebelumnya dari SENSOR DB & Graf?")) return;
+      const btn = document.getElementById('btnClearDb');
+      if (btn) btn.innerText = 'Clearing...';
+      fetch('/api/clear', { method: 'POST' })
+        .then(res => res.json())
+        .then(() => {
+          resetVisualTableAndChart('Database cleared — waiting for live REAL ESP32 sensor readings...');
+          if (btn) btn.innerText = '🗑️ Clear Data';
+        })
+        .catch(() => {
+          if (btn) btn.innerText = '🗑️ Clear Data';
+        });
     }
 
     function simulateAttack(mode, fakeAdc) {
