@@ -710,37 +710,81 @@ def get_local_ipv4_set():
 
 
 def discover_ubuntu_gateway_ip():
-    """Finds reachable ubunturaVM port 8883 directly (192.168.135.152) or via Hotspot portproxy (172.20.10.x / LAN)."""
+    """
+    Auto-discovers reachable ubunturaVM port 8883 across ANY network (VMware NAT, iPhone/Android Hotspot, ARP peers, or LAN)
+    and verifies a genuine Campus-GasSafety-CA TLS ServerHello so dead portproxies never stall auto-connect.
+    """
     local_ips = get_local_ipv4_set()
     candidates = []
     if ubuntu_manual_ip and ubuntu_manual_ip not in candidates:
         candidates.append(ubuntu_manual_ip)
     for fixed in ["192.168.135.152", "192.168.135.15"]:
-        if fixed not in candidates:
+        if fixed not in local_ips and fixed not in candidates:
             candidates.append(fixed)
 
-    # Also scan active hotspot /28 or small neighborhood around local Wi-Fi IP
+    # 1. Parse live Windows ARP table neighbors (instant across ANY Wi-Fi / Hotspot / Ethernet!)
+    try:
+        arp_out = subprocess.check_output(["arp", "-a"], text=True, timeout=2, stderr=subprocess.DEVNULL)
+        for m in re.finditer(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", arp_out):
+            aip = m.group(1)
+            if (
+                aip not in local_ips
+                and not aip.startswith(("224.", "239.", "255.", "127.", "169.254."))
+                and not aip.endswith(".255")
+                and aip not in candidates
+            ):
+                candidates.append(aip)
+    except Exception:
+        pass
+
+    # 2. Scan active Hotspot /28 or local 192.168.x.0/24 subnet
     for lip in list(local_ips):
         if lip.startswith("172.20.10."):
             for i in range(1, 15):
                 ip = f"172.20.10.{i}"
                 if ip not in local_ips and ip not in candidates:
                     candidates.append(ip)
-        elif lip.startswith("192.168.135."):
-            for i in [152, 15, 1, 2, 10, 100]:
-                ip = f"192.168.135.{i}"
+        elif lip.startswith("192.168."):
+            prefix = ".".join(lip.split(".")[:3])
+            for i in range(1, 255):
+                ip = f"{prefix}.{i}"
                 if ip not in local_ips and ip not in candidates:
                     candidates.append(ip)
 
-    def check_8883(ip):
+    has_lab7_pki = (
+        os.path.exists(LAB7_CA_PATH)
+        and os.path.exists(LAB7_CERT_PATH)
+        and os.path.exists(LAB7_KEY_PATH)
+    )
+
+    def check_8883_real_tls(ip):
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         s.settimeout(0.35)
-        ok = (s.connect_ex((ip, 8883)) == 0)
-        s.close()
-        return ip if ok else None
+        if s.connect_ex((ip, 8883)) != 0:
+            s.close()
+            return None
+        if not has_lab7_pki:
+            s.close()
+            return ip
+        try:
+            s.settimeout(1.4)
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.load_verify_locations(cafile=LAB7_CA_PATH)
+            ctx.load_cert_chain(certfile=LAB7_CERT_PATH, keyfile=LAB7_KEY_PATH)
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_REQUIRED
+            ss = ctx.wrap_socket(s, server_hostname="gw.grp3.lab")
+            ss.close()
+            return ip
+        except Exception:
+            try:
+                s.close()
+            except Exception:
+                pass
+            return None
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
-        for res in ex.map(check_8883, candidates):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=32) as ex:
+        for res in ex.map(check_8883_real_tls, candidates):
             if res:
                 return res
     return None
@@ -903,9 +947,11 @@ def ubuntu_gateway_worker():
                 if found_ip:
                     connect_ubuntu_mtls_client(found_ip)
                 if not current_data["ubuntu_connected"]:
+                    local_wifi = [ip for ip in get_local_ipv4_set() if not ip.startswith(("127.", "0.", "169.254.", "192.168.152."))]
+                    srv_ip = local_wifi[0] if local_wifi else "127.0.0.1"
                     with data_lock:
-                        current_data["ubuntu_active_ip"] = "Waiting Ubuntu..."
-                        current_data["ubuntu_last_status"] = "Run: curl -s http://172.20.10.2:5000/ubuntu_bridge.py | python3 - (in Ubuntu)"
+                        current_data["ubuntu_active_ip"] = "Auto-Scanning..."
+                        current_data["ubuntu_last_status"] = f"Auto-scanning (:8883) | NAT Pull URL: http://{srv_ip}:5000/ubuntu_bridge.py"
                 time.sleep(3.5)
             else:
                 tick_count += 1
@@ -921,18 +967,80 @@ def ubuntu_gateway_worker():
 UBUNTU_PULL_AGENT_SCRIPT = r'''#!/usr/bin/env python3
 """
 Live NAT-Traversal mTLS Bridge Agent for ubunturaVM (grp3 Lab 7 -> Mosquitto :8883, oneM2M :8443 & Grafana :3000)
-Pulls real-time X.509 ECDSA-verified ESP32 sensor values from Windows Sensor Server (172.20.10.2:5000)
-and injects them directly via mTLS (gas_node_01.crt) into Mosquitto (:8883) -> Node-RED -> InfluxDB -> Grafana (:3000)
-and oneM2M nginx (:8443) -> Mobius CSE (:7579).
+Supports 1-time permanent systemd auto-start installation on Ubuntu:
+  curl -s http://<SENSOR_LAPTOP_IP>:5000/ubuntu_bridge.py | sudo python3 - --install-service
+Once installed, Ubuntu automatically connects whenever START_SYSTEM.bat runs on the Windows ESP32 laptop!
 """
-import json, os, ssl, subprocess, sys, time, urllib.request, urllib.parse
+import json, os, socket, ssl, subprocess, sys, time, urllib.request, urllib.parse, concurrent.futures
 
-SENSOR_SERVER = os.environ.get("SENSOR_SERVER", "__SENSOR_SERVER__")
-LAB7_DIR = os.path.expanduser("~/Documents/IoT/Lab7")
+DEFAULT_SERVER = os.environ.get("SENSOR_SERVER", "__SENSOR_SERVER__")
+LAB7_DIR = "/home/ubuntura/Documents/IoT/Lab7" if os.path.exists("/home/ubuntura/Documents/IoT/Lab7") else os.path.expanduser("~/Documents/IoT/Lab7")
 PKI_DIR = os.path.join(LAB7_DIR, "pki")
 CA_CRT = os.path.join(PKI_DIR, "ca.crt")
 DEV_CRT = os.path.join(PKI_DIR, "devices", "gas_node_01.crt")
 DEV_KEY = os.path.join(PKI_DIR, "devices", "gas_node_01.key")
+
+if "--install-service" in sys.argv:
+    script_dest = "/opt/esp32_ubuntu_bridge.py"
+    with urllib.request.urlopen(f"{DEFAULT_SERVER}/ubuntu_bridge.py", timeout=5) as r:
+        code = r.read().decode("utf-8")
+    with open(script_dest, "w", encoding="utf-8") as f:
+        f.write(code)
+    os.chmod(script_dest, 0o755)
+    svc = f"""[Unit]
+Description=ESP32 to ubunturaVM mTLS Grafana & oneM2M Auto-Bridge
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=SENSOR_SERVER={DEFAULT_SERVER}
+ExecStart=/usr/bin/python3 {script_dest}
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+"""
+    with open("/etc/systemd/system/esp32-grafana-bridge.service", "w", encoding="utf-8") as f:
+        f.write(svc)
+    subprocess.run(["systemctl", "daemon-reload"], check=False)
+    subprocess.run(["systemctl", "enable", "--now", "esp32-grafana-bridge.service"], check=False)
+    print("\033[92m[AUTO-START INSTALLED]\033[0m esp32-grafana-bridge.service is now PERMANENTLY active on Ubuntu!")
+    print("Whenever START_SYSTEM.bat runs on the Windows ESP32 laptop, telemetry flows into Grafana automatically!")
+    sys.exit(0)
+
+def find_active_sensor_server(current_url):
+    try:
+        with urllib.request.urlopen(f"{current_url}/api/ubuntu_pull", timeout=2.2) as r:
+            if r.status == 200:
+                return current_url
+    except Exception:
+        pass
+    # Auto-scan common iPhone/Android hotspot ranges for port 5000 /api/ubuntu_pull
+    cands = [f"172.20.10.{i}" for i in range(1, 15)]
+    def probe(ip):
+        u = f"http://{ip}:5000"
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            s.settimeout(0.3)
+            if s.connect_ex((ip, 5000)) != 0:
+                s.close()
+                return None
+            s.close()
+            with urllib.request.urlopen(f"{u}/api/ubuntu_pull", timeout=1.2) as r:
+                if r.status == 200:
+                    return u
+        except Exception:
+            pass
+        return None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=15) as ex:
+        for res in ex.map(probe, cands):
+            if res:
+                return res
+    return current_url
+
+SENSOR_SERVER = DEFAULT_SERVER
 
 print("\033[96m\033[1m==========================================================================")
 print("  UBUNTURAVM <-> ESP32 LIVE mTLS GRAFANA & ONEM2M BRIDGE ACTIVE (grp3)   ")
@@ -1031,7 +1139,8 @@ while True:
         print("\nStopped.")
         break
     except Exception as e:
-        print(f"\033[93m[RETRY]\033[0m Connecting to {SENSOR_SERVER}... ({e})")
+        SENSOR_SERVER = find_active_sensor_server(SENSOR_SERVER)
+        print(f"\033[93m[RETRY]\033[0m Auto-discovering ESP32 Server ({SENSOR_SERVER})... ({e})")
         time.sleep(2.5)
 '''
 

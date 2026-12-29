@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Campus Facilities IoT Hazardous Gas Monitoring & Safety Dashboard</title>
-  <!-- Chart.js for real-time telemetry analytics -->
+  <title>Campus Facilities IoT Hazardous Gas Monitoring & Security Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg-dark: #0a0f1d;
-      --card-bg: rgba(17, 24, 39, 0.85);
-      --card-border: rgba(255, 255, 255, 0.08);
-      --accent-blue: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.25);
+      --bg-black: #000000;
+      --card-bg: rgba(9, 11, 17, 0.76);
+      --card-bg-hover: rgba(13, 16, 25, 0.84);
+      --card-border: rgba(255, 255, 255, 0.085);
+      --inner-bg: rgba(255, 255, 255, 0.028);
+      --inner-border: rgba(255, 255, 255, 0.06);
+      --accent-cyan: #38bdf8;
+      --accent-violet: #a855f7;
       --green: #22c55e;
-      --green-glow: rgba(34, 197, 94, 0.45);
       --yellow: #eab308;
-      --yellow-glow: rgba(234, 179, 8, 0.45);
       --red: #ef4444;
-      --red-glow: rgba(239, 68, 68, 0.55);
       --text-main: #f8fafc;
-      --text-muted: #94a3b8;
+      --text-sub: #cbd5e1;
+      --text-muted: #64748b;
     }
 
     * {
@@ -29,648 +29,901 @@
       padding: 0;
     }
 
+    /* Custom sleek dark scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.4); }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #172554 0%, var(--bg-dark) 75%);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-black);
       color: var(--text-main);
       min-height: 100vh;
-      padding: 24px;
+      padding: 18px 22px;
       overflow-x: hidden;
-      transition: background 0.4s ease;
+      position: relative;
     }
 
-    body.alarm-active {
-      animation: alertPulse 0.8s infinite alternate ease-in-out;
+    /* Fixed Pure-Black Moving Galaxy Canvas */
+    #galaxyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      background: #000000;
     }
 
-    @keyframes alertPulse {
-      0% {
-        box-shadow: inset 0 0 60px rgba(239, 68, 68, 0.5), inset 0 0 120px rgba(239, 68, 68, 0.3);
-        background-color: #1a0808;
-      }
-      100% {
-        box-shadow: inset 0 0 140px rgba(239, 68, 68, 0.95), inset 0 0 240px rgba(239, 68, 68, 0.6);
-        background-color: #2e0808;
-      }
+    /* Emergency Red Edge Vignette */
+    body.alarm-active::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      animation: alarmVignette 0.75s infinite alternate ease-in-out;
+    }
+
+    @keyframes alarmVignette {
+      0% { box-shadow: inset 0 0 60px rgba(239, 68, 68, 0.35); }
+      100% { box-shadow: inset 0 0 150px rgba(239, 68, 68, 0.85); }
     }
 
     .container {
-      max-width: 1400px;
+      position: relative;
+      z-index: 2;
+      max-width: 1480px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 22px;
-      transition: all 0.3s ease;
-      border-radius: 20px;
-      padding: 10px;
+      gap: 16px;
+      border-radius: 18px;
+      padding: 6px;
+      transition: border 0.3s ease, box-shadow 0.3s ease;
     }
 
-    /* Glowing Red Frame when in Alarm state */
     body.alarm-active .container {
-      border: 3px solid #ef4444;
-      box-shadow: 0 0 60px rgba(239, 68, 68, 0.9), 0 0 120px rgba(239, 68, 68, 0.5), inset 0 0 30px rgba(239, 68, 68, 0.4);
-      animation: neonFramePulse 0.8s infinite alternate ease-in-out;
+      border: 2px solid var(--red);
+      padding: 12px;
+      animation: neonFramePulse 0.75s infinite alternate ease-in-out;
     }
 
     @keyframes neonFramePulse {
-      0% {
-        border-color: #ef4444;
-        box-shadow: 0 0 30px rgba(239, 68, 68, 0.6), inset 0 0 15px rgba(239, 68, 68, 0.2);
-      }
-      100% {
-        border-color: #ff8888;
-        box-shadow: 0 0 80px rgba(239, 68, 68, 1), 0 0 150px rgba(239, 68, 68, 0.7), inset 0 0 40px rgba(239, 68, 68, 0.5);
-      }
+      0% { border-color: #ef4444; box-shadow: 0 0 25px rgba(239, 68, 68, 0.45); }
+      100% { border-color: #fca5a5; box-shadow: 0 0 70px rgba(239, 68, 68, 0.95), inset 0 0 25px rgba(239, 68, 68, 0.35); }
     }
 
-    body.alarm-active header {
-      border-color: #ef4444;
-      box-shadow: 0 0 35px rgba(239, 68, 68, 0.7);
-    }
-
-    /* Top Navigation Header */
+    /* ===== TOP COMMAND HEADER ===== */
     header {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 20px 28px;
+      border-radius: 14px;
+      padding: 14px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+      flex-wrap: wrap;
+      gap: 14px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+      flex-shrink: 0;
     }
 
     .header-title h1 {
-      font-size: 1.6rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      background: linear-gradient(to right, #ffffff, #7dd3fc);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #ffffff;
     }
 
     .header-title p {
-      font-size: 0.88rem;
+      font-size: 0.76rem;
       color: var(--text-muted);
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     .header-badges {
       display: flex;
-      gap: 12px;
+      gap: 8px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .status-pill {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      background: rgba(15, 23, 42, 0.7);
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--card-border);
-      padding: 7px 14px;
-      border-radius: 30px;
-      font-size: 0.82rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
       font-weight: 600;
+      color: var(--text-sub);
+      white-space: nowrap;
     }
 
     .status-dot {
-      width: 10px;
-      height: 10px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #64748b;
+      background: #475569;
+      flex-shrink: 0;
     }
 
     .status-dot.online {
       background: var(--green);
       box-shadow: 0 0 8px var(--green);
-      animation: pulse 2s infinite;
+      animation: pulseDot 2.2s infinite;
     }
 
-    @keyframes pulse {
+    @keyframes pulseDot {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
+      50% { opacity: 0.35; }
     }
 
-    /* Main Grid */
-    .dashboard-grid {
+    .audio-btn {
+      background: rgba(37, 99, 235, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.74rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.2s ease;
+    }
+
+    .audio-btn:hover { background: rgba(37, 99, 235, 0.38); color: #ffffff; }
+    .audio-btn.muted { background: rgba(255, 255, 255, 0.05); color: var(--text-muted); border-color: var(--card-border); }
+
+    /* ===== BENTO GRID LAYOUT ===== */
+    .top-bento {
       display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 22px;
+      grid-template-columns: 1.05fr 1.15fr 1.15fr;
+      gap: 16px;
     }
 
-    @media (max-width: 1024px) {
-      .dashboard-grid {
-        grid-template-columns: 1fr;
-      }
+    .bottom-bento {
+      display: grid;
+      grid-template-columns: 1fr 1.18fr;
+      gap: 16px;
     }
 
-    /* Cards */
+    @media (max-width: 1200px) {
+      .top-bento { grid-template-columns: 1fr; }
+      .bottom-bento { grid-template-columns: 1fr; }
+    }
+
+    /* ===== GLASS CARDS ===== */
     .card {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 24px;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+      border-radius: 14px;
+      padding: 18px 20px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
       display: flex;
       flex-direction: column;
-      position: relative;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.25s ease;
     }
 
-    .card h2 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #e2e8f0;
-      margin-bottom: 16px;
+    .card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .card-header {
       display: flex;
+      justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
 
-    /* Hardware Simulator & Visual Actuator Card */
-    .actuator-box {
+    .card-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
       display: flex;
-      justify-content: space-around;
       align-items: center;
-      padding: 16px;
-      background: rgba(15, 23, 42, 0.6);
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      margin-bottom: 20px;
+      gap: 7px;
     }
 
-    /* Physical Traffic Light Graphic */
+    /* ===== CARD 1: SENSOR & ACTUATORS ===== */
+    .sensor-hero {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 16px;
+      align-items: center;
+      background: var(--inner-bg);
+      border: 1px solid var(--inner-border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .actuators-mini {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-right: 14px;
+      border-right: 1px solid var(--inner-border);
+    }
+
     .traffic-housing {
-      background: #0f172a;
-      border: 3px solid #334155;
-      border-radius: 24px;
-      padding: 12px 14px;
+      background: #05070c;
+      border: 1.5px solid #1e293b;
+      border-radius: 18px;
+      padding: 8px 9px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-      box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+      gap: 7px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
     }
 
     .tl-lamp {
-      width: 44px;
-      height: 44px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background: #1e293b;
-      border: 2px solid #334155;
-      transition: all 0.3s ease;
+      background: #111827;
+      border: 1.5px solid #1f2937;
+      transition: all 0.25s ease;
     }
 
-    .tl-lamp.red.lit {
-      background: #ef4444;
-      border-color: #fca5a5;
-      box-shadow: 0 0 25px #ef4444, 0 0 50px rgba(239, 68, 68, 0.8);
-    }
+    .tl-lamp.red.lit { background: #ef4444; border-color: #fca5a5; box-shadow: 0 0 16px #ef4444; }
+    .tl-lamp.yellow.lit { background: #eab308; border-color: #fef08a; box-shadow: 0 0 16px #eab308; }
+    .tl-lamp.green.lit { background: #22c55e; border-color: #86efac; box-shadow: 0 0 16px #22c55e; }
 
-    .tl-lamp.yellow.lit {
-      background: #eab308;
-      border-color: #fef08a;
-      box-shadow: 0 0 25px #eab308, 0 0 50px rgba(234, 179, 8, 0.8);
-    }
-
-    .tl-lamp.green.lit {
-      background: #22c55e;
-      border-color: #86efac;
-      box-shadow: 0 0 25px #22c55e, 0 0 50px rgba(34, 197, 94, 0.8);
-    }
-
-    /* Buzzer Actuator Graphic */
-    .buzzer-housing {
+    .siren-mini {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 5px;
     }
 
     .buzzer-disc {
-      width: 72px;
-      height: 72px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
-      background: #1e293b;
-      border: 3px solid #475569;
+      background: #0b0f19;
+      border: 2px solid #334155;
       display: flex;
       justify-content: center;
       align-items: center;
-      position: relative;
-      transition: all 0.3s ease;
+      transition: all 0.25s ease;
     }
 
     .buzzer-hole {
-      width: 18px;
-      height: 18px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: #0f172a;
+      background: #020617;
+      border: 1px solid #1e293b;
     }
 
     .buzzer-disc.alarming {
       border-color: #ef4444;
-      background: #7f1d1d;
-      box-shadow: 0 0 30px #ef4444;
-      animation: buzzerVibe 0.15s infinite;
+      background: #450a0a;
+      box-shadow: 0 0 22px #ef4444;
+      animation: buzzerVibe 0.16s infinite;
     }
 
     @keyframes buzzerVibe {
       0% { transform: scale(1); }
-      50% { transform: scale(1.08) rotate(3deg); }
-      100% { transform: scale(1) rotate(-3deg); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
     }
 
-    /* Gauge / Value Banner */
     .metric-display {
-      text-align: center;
-      padding: 20px;
-      border-radius: 12px;
-      margin-bottom: 20px;
-      transition: all 0.4s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
     }
 
-    .metric-display.safe {
-      background: rgba(34, 197, 94, 0.12);
-      border: 1px solid var(--green);
-    }
-
-    .metric-display.warning {
-      background: rgba(234, 179, 8, 0.12);
-      border: 1px solid var(--yellow);
-    }
-
-    .metric-display.danger {
-      background: rgba(239, 68, 68, 0.18);
-      border: 1px solid var(--red);
+    .metric-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
     }
 
     .metric-value {
-      font-size: 3.4rem;
+      font-size: 2.65rem;
       font-weight: 800;
       line-height: 1;
       letter-spacing: -0.03em;
-      margin-bottom: 6px;
       font-variant-numeric: tabular-nums;
+      transition: color 0.3s ease;
     }
 
     .metric-display.safe .metric-value { color: var(--green); }
     .metric-display.warning .metric-value { color: var(--yellow); }
     .metric-display.danger .metric-value { color: var(--red); }
 
-    .metric-label {
-      font-size: 0.82rem;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      font-weight: 700;
-      color: var(--text-muted);
+    .metric-sub {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
     }
 
     .state-badge {
       display: inline-block;
-      padding: 6px 18px;
-      border-radius: 20px;
-      font-weight: 800;
-      font-size: 0.95rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.7rem;
       letter-spacing: 0.05em;
-      margin-top: 10px;
+      margin-top: 4px;
       text-transform: uppercase;
     }
 
-    .state-badge.safe { background: var(--green); color: #022c22; }
-    .state-badge.warning { background: var(--yellow); color: #422006; }
-    .state-badge.danger { background: var(--red); color: white; animation: flash 0.6s infinite alternate; }
+    .state-badge.safe { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .state-badge.warning { background: rgba(234, 179, 8, 0.16); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.4); }
+    .state-badge.danger { background: var(--red); color: #ffffff; animation: flash 0.55s infinite alternate; }
 
     @keyframes flash {
       from { opacity: 1; }
-      to { opacity: 0.4; }
+      to { opacity: 0.45; }
     }
 
-    /* Sound Control Panel */
-    .audio-panel {
-      background: rgba(15, 23, 42, 0.7);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 16px;
+    .threshold-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .th-chip {
+      background: var(--inner-bg);
+      border: 1px solid var(--inner-border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.69rem;
+      text-align: center;
+      color: var(--text-muted);
+    }
+
+    .th-chip strong { display: block; font-size: 0.72rem; margin-bottom: 1px; }
+
+    /* ===== METADATA KV GRIDS (CARDS 2 & 3) ===== */
+    .kv-grid {
+      background: var(--inner-bg);
+      border: 1px solid var(--inner-border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      row-gap: 6px;
+      column-gap: 8px;
+      font-size: 0.75rem;
+      align-items: center;
+    }
+
+    .kv-key { color: var(--text-muted); font-weight: 600; }
+    .kv-val {
+      color: var(--text-sub);
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.73rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .counter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .counter-box {
+      background: var(--inner-bg);
+      border: 1px solid var(--inner-border);
+      border-radius: 9px;
+      padding: 7px 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-top: auto;
+      font-size: 0.73rem;
+      color: var(--text-muted);
     }
 
-    .audio-btn {
-      background: #2563eb;
-      color: white;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
+    .counter-box strong {
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ===== BUTTONS & INPUTS ===== */
+    .btn-group-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       font-weight: 600;
-      font-size: 0.85rem;
-      cursor: pointer;
+      margin-bottom: 5px;
+    }
+
+    .btn-row {
       display: flex;
-      align-items: center;
       gap: 6px;
-      transition: background 0.2s ease;
-    }
-
-    .audio-btn:hover { background: #1d4ed8; }
-    .audio-btn.muted { background: #475569; }
-
-    /* Right Column (Charts & Tables) */
-    .right-column {
-      display: flex;
-      flex-direction: column;
-      gap: 22px;
-    }
-
-    .chart-container {
-      position: relative;
-      height: 260px;
-      width: 100%;
-    }
-
-    /* Quick Action / Simulator Bar */
-    .simulator-bar {
-      display: flex;
-      gap: 12px;
-      margin-top: 16px;
     }
 
     .sim-btn {
       flex: 1;
-      padding: 10px;
-      border: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 0.85rem;
+      padding: 7px 8px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.72rem;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: all 0.2s ease;
+      gap: 4px;
+      transition: all 0.18s ease;
+      background: rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
     }
 
-    .sim-btn.safe { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid var(--green); }
-    .sim-btn.safe:hover { background: var(--green); color: #022c22; }
+    .sim-btn.safe { color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .sim-btn.safe:hover { background: rgba(34, 197, 94, 0.2); border-color: var(--green); }
 
-    .sim-btn.warn { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid var(--yellow); }
-    .sim-btn.warn:hover { background: var(--yellow); color: #422006; }
+    .sim-btn.warn { color: #facc15; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .sim-btn.warn:hover { background: rgba(234, 179, 8, 0.2); border-color: var(--yellow); }
 
-    .sim-btn.danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid var(--red); }
-    .sim-btn.danger:hover { background: var(--red); color: white; }
+    .sim-btn.danger { color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .sim-btn.danger:hover { background: rgba(239, 68, 68, 0.22); border-color: var(--red); }
 
-    /* Telemetry Table */
+    .sim-btn.dashed { border-style: dashed; }
+
+    .connect-bar {
+      display: flex;
+      gap: 6px;
+    }
+
+    .ip-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      outline: none;
+    }
+
+    .ip-input:focus { border-color: var(--accent-cyan); }
+
+    .action-btn {
+      background: rgba(168, 85, 247, 0.2);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      color: #e9d5ff;
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 0.73rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .action-btn:hover { background: rgba(168, 85, 247, 0.38); color: #ffffff; }
+    .action-btn.cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+    .action-btn.cyan:hover { background: rgba(56, 189, 248, 0.28); color: #ffffff; }
+
+    /* ===== BADGE PILLS ===== */
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .badge-pill.safe { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .badge-pill.warning { background: rgba(234, 179, 8, 0.16); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
+    .badge-pill.danger { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    /* ===== BOTTOM ROW: CHART & SENSOR DB TABLE ===== */
+    .chart-container {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
     .table-wrapper {
-      max-height: 360px;
+      height: 300px;
       overflow-y: auto;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      border: 1px solid var(--inner-border);
+      background: rgba(0, 0, 0, 0.35);
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
+      font-size: 0.78rem;
     }
 
     th {
-      background: #0f172a;
+      background: rgba(8, 11, 18, 0.96);
       color: var(--text-muted);
       font-weight: 600;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       text-align: left;
-      padding: 10px 14px;
+      padding: 9px 11px;
       position: sticky;
       top: 0;
+      z-index: 1;
       border-bottom: 1px solid var(--card-border);
     }
 
     td {
-      padding: 10px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 8px 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.035);
       font-variant-numeric: tabular-nums;
+      color: var(--text-sub);
     }
 
     tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(255, 255, 255, 0.03);
     }
 
-    .badge-pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: 700;
+    #attackBanner {
+      display: none;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      font-size: 0.72rem;
+      font-weight: 600;
     }
-
-    .badge-pill.safe { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-    .badge-pill.warning { background: rgba(234, 179, 8, 0.2); color: #facc15; }
-    .badge-pill.danger { background: rgba(239, 68, 68, 0.2); color: #f87171; }
   </style>
 </head>
 <body>
 
+  <!-- Pure Black Slow-Moving Galaxy & Nebula Background Canvas -->
+  <canvas id="galaxyCanvas"></canvas>
+
   <div class="container">
-    <!-- Top Header -->
+    <!-- TOP COMMAND BAR -->
     <header>
-      <div style="display: flex; align-items: center; gap: 16px;">
-        <div style="width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #0284c7, #1e1b4b); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 20px rgba(56, 189, 248, 0.4); border: 1px solid rgba(56, 189, 248, 0.5);">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M12 8v4"/>
-            <path d="M12 16h.01"/>
+            <path d="M9 12l2 2 4-4"/>
           </svg>
         </div>
         <div class="header-title">
-          <h1>Campus Facilities IoT Hazardous Gas Monitoring System</h1>
-          <p>Course: IIB20804 IoT Application Security &bull; UniKL MIIT &bull; Active Real-Time Safety Node</p>
+          <h1>Campus IoT Hazardous Gas Monitoring &amp; Security Command</h1>
+          <p>IIB20804 IoT Application Security &bull; UniKL MIIT &bull; Hardware ECDSA-SHA256 &amp; Mutual-TLS Active</p>
         </div>
       </div>
 
       <div class="header-badges">
-        <div class="status-pill" id="badgeUbuntu" style="border-color: rgba(168, 85, 247, 0.45); background: rgba(88, 28, 135, 0.3);">
-          <div class="status-dot" id="dotUbuntu"></div>
-          <span id="labelUbuntu">GRAFANA (:8883): Scanning</span>
+        <div class="status-pill" id="badgeSerial">
+          <div class="status-dot" id="dotSerial"></div>
+          <span id="labelSerial">ESP32: Checking...</span>
         </div>
-        <div class="status-pill" id="badgeCert" style="border-color: rgba(34, 197, 94, 0.5); background: rgba(20, 83, 45, 0.35);">
+        <div class="status-pill" id="badgeCert">
           <div class="status-dot online" id="dotCert"></div>
-          <span id="labelCert">🔐 X.509 CERT: VERIFIED</span>
+          <span id="labelCert">X.509 ECDSA: Verified</span>
         </div>
         <div class="status-pill" id="badgeMqtt">
           <div class="status-dot online"></div>
-          <span id="labelMqtt">MQTTS: 8885 (mTLS)</span>
+          <span id="labelMqtt">MQTTS: 8885</span>
         </div>
         <div class="status-pill" id="badgeDb">
           <div class="status-dot online"></div>
           <span id="labelDb">SENSOR DB</span>
         </div>
-        <div class="status-pill" id="badgeSerial">
-          <div class="status-dot" id="dotSerial"></div>
-          <span id="labelSerial">Hardware: Checking...</span>
+        <div class="status-pill" id="badgeUbuntu">
+          <div class="status-dot" id="dotUbuntu"></div>
+          <span id="labelUbuntu">GRAFANA: Auto-Scan</span>
         </div>
+        <button class="audio-btn" id="btnToggleAudio" onclick="toggleAudio()" title="Toggle Web Audio Emergency Siren">
+          🔊 <span id="audioStatusText">Siren On</span>
+        </button>
       </div>
     </header>
 
-    <!-- Main Dashboard Grid -->
-    <div class="dashboard-grid">
-      
-      <!-- LEFT COLUMN: Live Physical Actuators & Metrics -->
-      <div class="card">
-        <h2>Live Hardware & Actuators</h2>
+    <!-- ROW 1: 3 EQUAL-HEIGHT BENTO CARDS -->
+    <div class="top-bento">
 
-        <!-- Visual Traffic Light & Buzzer Modules -->
-        <div class="actuator-box">
-          <!-- Traffic Light Module -->
-          <div style="text-align: center;">
-            <div class="traffic-housing">
+      <!-- CARD 1: LIVE SENSOR & ACTUATORS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">⚡ Live Sensor &amp; Actuators</div>
+          <span style="font-size:0.71rem; color:var(--text-muted); font-weight:600;">MQ-7 &bull; GPIO 34</span>
+        </div>
+
+        <div class="sensor-hero">
+          <div class="actuators-mini">
+            <div class="traffic-housing" title="3-Color LED Traffic Light">
               <div class="tl-lamp red" id="tlRed"></div>
               <div class="tl-lamp yellow" id="tlYellow"></div>
               <div class="tl-lamp green lit" id="tlGreen"></div>
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; font-weight: 600;">LED Module</div>
-          </div>
-
-          <!-- Web Siren Alert Module -->
-          <div class="buzzer-housing">
-            <div class="buzzer-disc" id="buzzerDisc">
-              <div class="buzzer-hole"></div>
+            <div class="siren-mini">
+              <div class="buzzer-disc" id="buzzerDisc">
+                <div class="buzzer-hole"></div>
+              </div>
+              <span style="font-size:0.66rem; color:var(--text-muted); font-weight:600; text-align:center;" id="buzzerLabel">Silent</span>
             </div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;" id="buzzerLabel">Web Siren: OFF</div>
+          </div>
+
+          <div class="metric-display safe" id="metricCard">
+            <div class="metric-label">Filtered ADC Telemetry</div>
+            <div class="metric-value" id="adcValue">720</div>
+            <div class="metric-sub" id="voltageValue">0.58 V &bull; 58.0 PPM</div>
+            <div class="state-badge safe" id="stateBadge">NORMAL (SAFE AIR)</div>
           </div>
         </div>
 
-        <!-- Metric Display -->
-        <div class="metric-display safe" id="metricCard">
-          <div class="metric-label">MQ-7 Analog Level (GPIO 34)</div>
-          <div class="metric-value" id="adcValue">720</div>
-          <div style="font-size: 0.95rem; color: var(--text-muted); font-weight: 600;" id="voltageValue">Voltage: 0.58 V</div>
-          <div class="state-badge safe" id="stateBadge">SAFE (NORMAL AIR)</div>
+        <div class="threshold-strip">
+          <div class="th-chip"><strong style="color:#4ade80;">600 – 800</strong>Safe (Green)</div>
+          <div class="th-chip"><strong style="color:#facc15;">900 – 1100</strong>Warning (Yellow)</div>
+          <div class="th-chip"><strong style="color:#f87171;">&ge; 1200</strong>Danger + Siren</div>
+        </div>
+      </div>
+
+      <!-- CARD 2: X.509 CERTIFICATE & PAYLOAD INTEGRITY -->
+      <div class="card" id="certSecurityBox">
+        <div class="card-header">
+          <div class="card-title">🔐 X.509 Sensor Value Certificate</div>
+          <span id="certVerdictPill" class="badge-pill safe">ECDSA VERIFIED</span>
         </div>
 
-        <!-- X.509 Sensor Value Certificate & Signature Panel -->
-        <div id="certSecurityBox" style="background: rgba(15,23,42,0.75); padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.78rem; color: var(--text-muted); margin-bottom: 16px; transition: all 0.3s ease;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <strong style="color: #38bdf8; font-size: 0.85rem;">🔐 X.509 Sensor Value Certificate</strong>
-            <span id="certVerdictPill" class="badge-pill safe">ECDSA VERIFIED</span>
-          </div>
-          <div>&bull; <strong>Subject CN:</strong> <code style="color:#e2e8f0;" id="certSubjectText">gas_sensor01</code></div>
-          <div>&bull; <strong>Issuer CA:</strong> <span style="color:#cbd5e1;" id="certIssuerText">UniKL-MIIT-Campus-IoT-Root-CA</span></div>
-          <div>&bull; <strong>Cert Serial:</strong> <code style="color:#4ade80;" id="certSerialText">Loading...</code></div>
-          <div>&bull; <strong>Live ECDSA Sig:</strong> <code style="color:#a855f7;" id="certSigText">Waiting...</code></div>
-          <div id="attackBanner" style="display:none; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; font-weight: 600;"></div>
+        <div class="kv-grid">
+          <span class="kv-key">Subject CN</span>
+          <span class="kv-val" id="certSubjectText">gas_sensor01</span>
+          <span class="kv-key">Issuer CA</span>
+          <span class="kv-val" id="certIssuerText">UniKL-MIIT-Campus-IoT-Root-CA</span>
+          <span class="kv-key">Cert Serial</span>
+          <span class="kv-val" style="color:#4ade80;" id="certSerialText">Loading...</span>
+          <span class="kv-key">ECDSA Sig</span>
+          <span class="kv-val" style="color:#c084fc;" id="certSigText">Waiting...</span>
         </div>
 
-        <!-- Ubuntu Lab 7 Gateway & Grafana SOC Bridge Panel -->
-        <div id="ubuntuBridgeBox" style="background: rgba(15,23,42,0.8); padding: 14px 16px; border-radius: 12px; border: 1px solid rgba(168, 85, 247, 0.35); font-size: 0.78rem; color: var(--text-muted); margin-bottom: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <strong style="color: #c084fc; font-size: 0.85rem;">📊 ubunturaVM &rarr; Grafana Bridge</strong>
-            <span id="ubuntuBridgePill" class="badge-pill warning">SCANNING :8883</span>
-          </div>
-          <div>&bull; <strong>mTLS Identity:</strong> <code style="color:#e2e8f0;">CN=gas_node_01</code> (Campus-GasSafety-CA)</div>
-          <div>&bull; <strong>Topic / Flow 4:</strong> <code style="color:#38bdf8;">telemetry/gas_node_01/gas</code></div>
-          <div>&bull; <strong>Delivered:</strong> <strong style="color:#4ade80;" id="ubuntuSentCount">0</strong> MQTTS &bull; <strong style="color:#7dd3fc;" id="ubuntuM2mCount">0</strong> oneM2M</div>
-          <div style="margin-top: 4px; font-size: 0.74rem; color: #cbd5e1;" id="ubuntuStatusMsg">Auto-scanning 192.168.135.152 / Hotspot (:8883)...</div>
+        <div id="attackBanner"></div>
 
-          <div style="display: flex; gap: 6px; margin-top: 8px;">
-            <input id="ubuntuIpInput" type="text" placeholder="Host/Ubuntu IP (e.g. 172.20.10.6)" value="192.168.135.152" style="flex:1; background:#0f172a; border:1px solid #334155; color:#f8fafc; padding:6px 8px; border-radius:6px; font-size:0.76rem;" />
-            <button onclick="setUbuntuGatewayIp()" style="background:#7c3aed; color:white; border:none; padding:6px 10px; border-radius:6px; font-weight:700; font-size:0.75rem; cursor:pointer;">Connect</button>
-            <a id="btnOpenGrafana" href="http://192.168.135.152:3000/d/grp3-iot-sec-centre/grp3-iot-security-centre" target="_blank" style="background:rgba(234,179,8,0.2); border:1px solid #eab308; color:#facc15; padding:6px 9px; border-radius:6px; font-weight:700; font-size:0.75rem; text-decoration:none; display:flex; align-items:center;">Grafana</a>
-          </div>
-
-          <div style="display: flex; gap: 6px; margin-top: 8px;">
-            <button class="sim-btn safe" style="padding:6px; font-size:0.72rem;" onclick="triggerUbuntuDemo('SEND_NOW')">📤 Push Now</button>
-            <button class="sim-btn warn" style="padding:6px; font-size:0.72rem;" onclick="triggerUbuntuDemo('SR06_IMPLAUSIBLE')">🚨 SR-06 (15500 PPM)</button>
-            <button class="sim-btn danger" style="padding:6px; font-size:0.72rem;" onclick="triggerUbuntuDemo('A2_ACL_DENY')">🚫 A2 ACL Deny</button>
-          </div>
-        </div>
-
-        <!-- Threshold Criteria Reference -->
-        <div style="background: rgba(15,23,42,0.5); padding: 12px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.05); font-size: 0.8rem; color: var(--text-muted); margin-bottom: 16px;">
-          <strong style="color: #e2e8f0; display: block; margin-bottom: 4px;">Configured Threshold Logic:</strong>
-          <div>&bull; <span style="color: #4ade80;">ADC 600 - 800:</span> Green Light (Clean Air Baseline)</div>
-          <div>&bull; <span style="color: #facc15;">ADC 900 - 1100:</span> Yellow Light (Warning Zone)</div>
-          <div>&bull; <span style="color: #f87171;">ADC &ge; 1200:</span> Red Light + Siren Beep (Gas Leak Warning)</div>
-        </div>
-
-        <!-- Sound Alarm Control -->
-        <div class="audio-panel">
-          <div>
-            <strong style="font-size: 0.9rem; display: block;">Emergency Siren Sound</strong>
-            <span style="font-size: 0.78rem; color: var(--text-muted);" id="audioStatusText">Alarm sound: Active</span>
-          </div>
-          <button class="audio-btn" id="btnToggleAudio" onclick="toggleAudio()">🔊 Mute Siren</button>
-        </div>
-
-        <!-- Quick Simulator Buttons -->
-        <div style="margin-top: 16px;">
-          <div style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-bottom: 6px;">Signed Test Triggers (Valid X.509 Cert):</div>
-          <div class="simulator-bar">
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <div class="btn-row">
             <button class="sim-btn safe" onclick="simulateData(720)">Safe (720)</button>
             <button class="sim-btn warn" onclick="simulateData(980)">Warn (980)</button>
             <button class="sim-btn danger" onclick="simulateData(1280)">Alert (1280)</button>
-          </div>
-          <div style="font-size: 0.78rem; color: #fca5a5; font-weight: 600; margin-top: 10px; margin-bottom: 6px;">Security Attack Demo (Cert Protection Test):</div>
-          <div class="simulator-bar" style="margin-top: 0;">
-            <button class="sim-btn danger" style="font-size:0.76rem; border-style:dashed;" onclick="simulateAttack('FAKE_CERT', 1450)">🕵️ Inject Fake Cert</button>
-            <button class="sim-btn warn" style="font-size:0.76rem; border-style:dashed;" onclick="simulateAttack('TAMPERED_VALUE', 1390)">⚠️ Tamper ADC Value</button>
+            <button class="sim-btn danger dashed" onclick="simulateAttack('FAKE_CERT', 1450)" title="Simulate Untrusted Certificate Injection">🕵️ Fake Cert</button>
+            <button class="sim-btn warn dashed" onclick="simulateAttack('TAMPERED_VALUE', 1390)" title="Simulate MITM Payload Tampering">⚠️ Tamper</button>
           </div>
         </div>
-
       </div>
 
-      <!-- RIGHT COLUMN: Real-Time Charts & SQL Logs -->
-      <div class="right-column">
-        
-        <!-- Live Line Chart -->
-        <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-            <h2>📈 Real-Time Sensor Telemetry Graph</h2>
-            <span style="font-size: 0.8rem; color: var(--accent-blue); font-weight: 600;">Stream Rate: 4 Hz (Continuous)</span>
+      <!-- CARD 3: UBUNTU GATEWAY & GRAFANA SOC BRIDGE -->
+      <div class="card" id="ubuntuBridgeBox">
+        <div class="card-header">
+          <div class="card-title">📊 Ubuntu Gateway &rarr; Grafana</div>
+          <span id="ubuntuBridgePill" class="badge-pill warning">AUTO-SCAN :8883</span>
+        </div>
+
+        <div class="counter-row">
+          <div class="counter-box">
+            <span>MQTTS (:8883)</span>
+            <strong style="color:#4ade80;" id="ubuntuSentCount">0</strong>
           </div>
-          <div class="chart-container">
-            <canvas id="gasChart"></canvas>
+          <div class="counter-box">
+            <span>oneM2M (:8443)</span>
+            <strong style="color:#38bdf8;" id="ubuntuM2mCount">0</strong>
           </div>
         </div>
 
-        <!-- Database Logs Table -->
-        <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-              <h2 style="margin-bottom: 0;">🗄️ SENSOR DB</h2>
-              <span id="totalRecordsBadge" style="background: rgba(34, 197, 94, 0.15); border: 1px solid var(--green); color: #4ade80; padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700;">Total Records: 0 (Unlimited Stream)</span>
-            </div>
-            <button onclick="downloadCSV()" style="background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent-blue); color: var(--accent-blue); padding: 5px 14px; border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor: pointer;">Export All CSV</button>
-          </div>
-
-          <div class="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Timestamp</th>
-                  <th>Device ID</th>
-                  <th>ADC Value</th>
-                  <th>Voltage</th>
-                  <th>Gas State</th>
-                  <th>X.509 Cert &amp; Sig</th>
-                  <th>Web Alert</th>
-                </tr>
-              </thead>
-              <tbody id="telemetryTableBody">
-                <tr>
-                  <td colspan="8" style="text-align: center; color: var(--text-muted);">Loading SQL records...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div style="font-size:0.72rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="ubuntuStatusMsg">
+          Auto-discovering ubunturaVM (:8883) across network...
         </div>
 
+        <div class="connect-bar">
+          <input id="ubuntuIpInput" class="ip-input" type="text" placeholder="Ubuntu / Host IP" value="192.168.135.152" />
+          <button class="action-btn" onclick="setUbuntuGatewayIp()">Connect</button>
+          <a id="btnOpenGrafana" class="action-btn cyan" href="http://192.168.135.152:3000/d/grp3-iot-sec-centre/grp3-iot-security-centre" target="_blank">Grafana &nearr;</a>
+        </div>
+
+        <div class="btn-row">
+          <button class="sim-btn safe" onclick="triggerUbuntuDemo('SEND_NOW')">📤 Push Now</button>
+          <button class="sim-btn warn" onclick="triggerUbuntuDemo('SR06_IMPLAUSIBLE')">🚨 SR-06 (15500)</button>
+          <button class="sim-btn danger" onclick="triggerUbuntuDemo('A2_ACL_DENY')">🚫 ACL Deny</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ROW 2: REAL-TIME GRAPH & UNLIMITED SENSOR DB -->
+    <div class="bottom-bento">
+
+      <!-- CARD 4: LIVE TELEMETRY GRAPH -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📈 Real-Time Sensor Telemetry</div>
+          <span style="font-size:0.72rem; color:var(--accent-cyan); font-weight:600;">Continuous Stream &bull; EMA Low-Pass</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="gasChart"></canvas>
+        </div>
+      </div>
+
+      <!-- CARD 5: SENSOR DB -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:9px;">
+            <div class="card-title">🗄️ SENSOR DB</div>
+            <span id="totalRecordsBadge" class="badge-pill safe">0 Records (Unlimited)</span>
+          </div>
+          <button class="action-btn cyan" onclick="downloadCSV()">Export CSV</button>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Device</th>
+                <th>ADC</th>
+                <th>Volt</th>
+                <th>State</th>
+                <th>X.509 Cert</th>
+                <th>Alert</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody">
+              <tr>
+                <td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">Loading certified records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
 
     </div>
   </div>
 
-  <!-- SCRIPT ENGINE -->
   <script>
+    // ===== SLOW-MOVING DEEP SPACE GALAXY CANVAS ENGINE =====
+    (function initGalaxyBackground() {
+      const canvas = document.getElementById('galaxyCanvas');
+      const ctx = canvas.getContext('2d');
+      let w = 0, h = 0, stars = [], angle = 0;
+      const STAR_COUNT = 260;
+
+      function resize() {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      }
+
+      function seedStars() {
+        stars = [];
+        const maxR = Math.hypot(w, h) * 0.62;
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const dist = Math.pow(Math.random(), 0.72) * maxR;
+          const theta = Math.random() * Math.PI * 2;
+          const palette = ['#ffffff', '#e0f2fe', '#ddd6fe', '#bae6fd', '#f8fafc'];
+          stars.push({
+            dist: dist,
+            theta: theta,
+            speed: (0.00008 + (1 - dist / maxR) * 0.00018) * (Math.random() * 0.6 + 0.7),
+            size: Math.random() * 1.45 + 0.35,
+            baseAlpha: Math.random() * 0.65 + 0.2,
+            twinklePhase: Math.random() * Math.PI * 2,
+            twinkleSpeed: Math.random() * 0.015 + 0.004,
+            color: palette[Math.floor(Math.random() * palette.length)]
+          });
+        }
+      }
+
+      window.addEventListener('resize', () => { resize(); seedStars(); });
+      resize();
+      seedStars();
+
+      function renderGalaxy() {
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const cy = h * 0.48;
+        angle += 0.00025;
+        const isAlarm = document.body.classList.contains('alarm-active');
+
+        // Subtle slowly rotating cosmic nebula dust clouds on pure black
+        const nebulae = [
+          {
+            x: cx + Math.cos(angle * 1.4) * (w * 0.16),
+            y: cy + Math.sin(angle * 1.1) * (h * 0.12),
+            r: Math.max(w, h) * 0.42,
+            c: isAlarm ? 'rgba(185, 28, 28, 0.11)' : 'rgba(30, 58, 138, 0.085)'
+          },
+          {
+            x: cx - Math.cos(angle * 1.1) * (w * 0.18),
+            y: cy - Math.sin(angle * 1.3) * (h * 0.14),
+            r: Math.max(w, h) * 0.36,
+            c: isAlarm ? 'rgba(239, 68, 68, 0.09)' : 'rgba(88, 28, 135, 0.075)'
+          },
+          {
+            x: cx,
+            y: cy,
+            r: Math.max(w, h) * 0.26,
+            c: isAlarm ? 'rgba(153, 27, 27, 0.08)' : 'rgba(14, 116, 144, 0.055)'
+          }
+        ];
+
+        for (const n of nebulae) {
+          const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+          g.addColorStop(0, n.c);
+          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Slowly orbiting & twinkling galaxy starfield
+        for (const s of stars) {
+          s.theta += s.speed;
+          s.twinklePhase += s.twinkleSpeed;
+          const x = cx + Math.cos(s.theta) * s.dist;
+          const y = cy + Math.sin(s.theta) * (s.dist * 0.72);
+          if (x < -5 || x > w + 5 || y < -5 || y > h + 5) continue;
+
+          const alpha = s.baseAlpha * (0.68 + 0.32 * Math.sin(s.twinklePhase));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(x, y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1.0;
+
+        requestAnimationFrame(renderGalaxy);
+      }
+
+      requestAnimationFrame(renderGalaxy);
+    })();
+
     // ===== WEB AUDIO API ALARM SYNTHESIZER =====
     let audioCtx = null;
     let alarmOscillator = null;
@@ -694,12 +947,9 @@
       try {
         alarmOscillator = audioCtx.createOscillator();
         alarmGain = audioCtx.createGain();
-
-        // Dual-tone European acoustic siren (950Hz alternating with 750Hz)
         alarmOscillator.type = 'sawtooth';
         alarmOscillator.frequency.setValueAtTime(950, audioCtx.currentTime);
 
-        // Modulate frequency to create pulsing siren
         const now = audioCtx.currentTime;
         for (let i = 0; i < 60; i += 0.3) {
           alarmOscillator.frequency.setValueAtTime(950, now + i);
@@ -730,21 +980,16 @@
     function toggleAudio() {
       isMuted = !isMuted;
       const btn = document.getElementById("btnToggleAudio");
-      const label = document.getElementById("audioStatusText");
-
       if (isMuted) {
         stopEmergencySiren();
-        btn.innerText = "🔇 Unmute Siren";
+        btn.innerHTML = '🔇 <span id="audioStatusText">Muted</span>';
         btn.classList.add("muted");
-        label.innerText = "Alarm sound: Muted";
       } else {
-        btn.innerText = "🔊 Mute Siren";
+        btn.innerHTML = '🔊 <span id="audioStatusText">Siren On</span>';
         btn.classList.remove("muted");
-        label.innerText = "Alarm sound: Active";
       }
     }
 
-    // Auto unlock audio context on first user click
     window.addEventListener('click', () => { initAudio(); }, { once: true });
 
     // ===== CHART.JS REAL-TIME SETUP =====
@@ -753,19 +998,24 @@
     const chartAdcData = [];
     const chartVoltData = [];
 
-    const ctx = document.getElementById('gasChart').getContext('2d');
-    const gasChart = new Chart(ctx, {
+    const chartCtx = document.getElementById('gasChart').getContext('2d');
+    const gradCyan = chartCtx.createLinearGradient(0, 0, 0, 280);
+    gradCyan.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+    gradCyan.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+    const gasChart = new Chart(chartCtx, {
       type: 'line',
       data: {
         labels: chartLabels,
         datasets: [
           {
-            label: 'MQ-7 ADC Value',
+            label: 'MQ-7 ADC',
             data: chartAdcData,
             borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+            backgroundColor: gradCyan,
             borderWidth: 2,
-            tension: 0.3,
+            pointRadius: 2,
+            tension: 0.32,
             fill: true,
             yAxisID: 'y'
           },
@@ -774,8 +1024,9 @@
             data: chartVoltData,
             borderColor: '#a855f7',
             borderWidth: 1.5,
+            pointRadius: 0,
             borderDash: [4, 4],
-            tension: 0.3,
+            tension: 0.32,
             fill: false,
             yAxisID: 'y1'
           }
@@ -784,45 +1035,44 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: { duration: 200 },
+        animation: { duration: 180 },
         scales: {
           x: {
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#64748b', font: { size: 10 } }
+            grid: { color: 'rgba(255, 255, 255, 0.035)' },
+            ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 8 }
           },
           y: {
             type: 'linear',
             position: 'left',
-            min: 400,
+            min: 200,
             max: 1600,
-            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-            ticks: { color: '#38bdf8' }
+            grid: { color: 'rgba(255, 255, 255, 0.04)' },
+            ticks: { color: '#38bdf8', font: { size: 10 } }
           },
           y1: {
             type: 'linear',
             position: 'right',
-            min: 0.5,
+            min: 0.0,
             max: 2.0,
             grid: { drawOnChartArea: false },
-            ticks: { color: '#a855f7' }
+            ticks: { color: '#a855f7', font: { size: 10 } }
           }
         },
         plugins: {
-          legend: { labels: { color: '#e2e8f0', font: { size: 12 } } }
+          legend: { labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 14 } }
         }
       }
     });
 
     // ===== UI UPDATE FUNCTION =====
     function updateDashboardUI(data) {
-      // Handle Security Attack Rejection Event without altering valid sensor display!
       if (data.security_event === 'REJECTED_SPOOF') {
         const banner = document.getElementById('attackBanner');
         const box = document.getElementById('certSecurityBox');
         const pill = document.getElementById('certVerdictPill');
         if (banner) {
           banner.style.display = 'block';
-          banner.innerText = `🛡️ INTRUSION BLOCKED (${data.spoof_status}): Spoofed ADC=${data.spoof_adc} rejected! [${data.spoof_reason}] (Blocked: ${data.rejected_attacks})`;
+          banner.innerText = `🛡️ BLOCKED (${data.spoof_status}): Fake ADC=${data.spoof_adc} rejected [${data.spoof_reason}] (Total: ${data.rejected_attacks})`;
         }
         if (box) box.style.borderColor = '#ef4444';
         if (pill) {
@@ -831,7 +1081,7 @@
           setTimeout(() => {
             pill.className = 'badge-pill safe';
             pill.innerText = 'ECDSA VERIFIED';
-            if (box) box.style.borderColor = 'rgba(56, 189, 248, 0.3)';
+            if (box) box.style.borderColor = '';
           }, 3500);
         }
         return;
@@ -839,13 +1089,12 @@
 
       const adc = data.raw_adc;
       const volt = data.voltage;
-      const state = data.gas_state; // SAFE, WARNING, DANGER
+      const ppm = data.gas_ppm !== undefined ? data.gas_ppm : ((adc / 850) * 80).toFixed(1);
+      const state = data.gas_state;
 
-      // Update text values
       document.getElementById('adcValue').innerText = adc;
-      document.getElementById('voltageValue').innerText = `Voltage: ${volt.toFixed(2)} V`;
+      document.getElementById('voltageValue').innerText = `${volt.toFixed(2)} V • ${Number(ppm).toFixed(1)} PPM`;
 
-      // Hardware Traffic Light LEDs
       const tlRed = document.getElementById('tlRed');
       const tlYellow = document.getElementById('tlYellow');
       const tlGreen = document.getElementById('tlGreen');
@@ -864,28 +1113,28 @@
       if (state === 'DANGER') {
         tlRed.classList.add('lit');
         buzzerDisc.classList.add('alarming');
-        buzzerLabel.innerText = "Web Siren: SOUNDING (ALARM)";
+        buzzerLabel.innerText = "ALARM!";
         buzzerLabel.style.color = "#ef4444";
         metricCard.classList.add('danger');
         stateBadge.classList.add('danger');
         stateBadge.innerText = "CRITICAL (GAS LEAK!)";
         document.body.classList.add('alarm-active');
         startEmergencySiren();
-      } 
+      }
       else if (state === 'WARNING') {
         tlYellow.classList.add('lit');
         buzzerDisc.classList.remove('alarming');
-        buzzerLabel.innerText = "Web Siren: Standby";
+        buzzerLabel.innerText = "Standby";
         buzzerLabel.style.color = "var(--text-muted)";
         metricCard.classList.add('warning');
         stateBadge.classList.add('warning');
         stateBadge.innerText = "WARNING (ELEVATED CO)";
         stopEmergencySiren();
-      } 
+      }
       else {
         tlGreen.classList.add('lit');
         buzzerDisc.classList.remove('alarming');
-        buzzerLabel.innerText = "Web Siren: Silent";
+        buzzerLabel.innerText = "Silent";
         buzzerLabel.style.color = "var(--text-muted)";
         metricCard.classList.add('safe');
         stateBadge.classList.add('safe');
@@ -893,7 +1142,6 @@
         stopEmergencySiren();
       }
 
-      // Update Hardware & Database status badges
       const dotSerial = document.getElementById('dotSerial');
       const labelSerial = document.getElementById('labelSerial');
       if (data.serial_connected) {
@@ -901,13 +1149,12 @@
         labelSerial.innerText = `ESP32: ${data.com_port}`;
       } else {
         dotSerial.className = "status-dot";
-        labelSerial.innerText = "ESP32: MQTT / Standby";
+        labelSerial.innerText = "ESP32: Standby";
       }
 
-      // Update X.509 Certificate & MQTTS Badges
       const labelMqtt = document.getElementById('labelMqtt');
       if (labelMqtt && data.mqtt_port) {
-        labelMqtt.innerText = data.mqtt_tls ? `MQTTS: ${data.mqtt_port} (mTLS)` : `MQTT: ${data.mqtt_port}`;
+        labelMqtt.innerText = data.mqtt_tls ? `MQTTS: ${data.mqtt_port}` : `MQTT: ${data.mqtt_port}`;
       }
       if (data.cert_serial) {
         const cSer = document.getElementById('certSerialText');
@@ -915,7 +1162,7 @@
         const cSub = document.getElementById('certSubjectText');
         const cIss = document.getElementById('certIssuerText');
         if (cSer) cSer.innerText = data.cert_serial;
-        if (cSig) cSig.innerText = data.signature_short ? `${data.signature_short} (SEQ #${data.packet_seq || 0})` : 'Verified';
+        if (cSig) cSig.innerText = data.signature_short ? `${data.signature_short} (#${data.packet_seq || 0})` : 'Verified';
         if (cSub && data.cert_subject) cSub.innerText = data.cert_subject;
         if (cIss && data.cert_issuer) cIss.innerText = data.cert_issuer;
       }
@@ -923,11 +1170,10 @@
       if (data.total_sql_records !== undefined) {
         const dbBadge = document.getElementById('totalRecordsBadge');
         const labelDb = document.getElementById('labelDb');
-        if (dbBadge) dbBadge.innerText = `Total DB Records: ${data.total_sql_records.toLocaleString()} (Unlimited)`;
+        if (dbBadge) dbBadge.innerText = `${data.total_sql_records.toLocaleString()} Records (Unlimited)`;
         if (labelDb) labelDb.innerText = `SENSOR DB`;
       }
 
-      // Update Ubuntu Lab 7 -> Grafana Bridge UI
       if (data.ubuntu_connected !== undefined) {
         const dotUb = document.getElementById('dotUbuntu');
         const lblUb = document.getElementById('labelUbuntu');
@@ -944,19 +1190,17 @@
 
         if (data.ubuntu_connected) {
           if (dotUb) dotUb.className = 'status-dot online';
-          if (lblUb) lblUb.innerText = `GRAFANA: ${data.ubuntu_active_ip}:8883`;
+          if (lblUb) lblUb.innerText = `GRAFANA: ${data.ubuntu_active_ip}`;
           if (pillUb) { pillUb.className = 'badge-pill safe'; pillUb.innerText = 'LIVE -> GRAFANA'; }
         } else {
           if (dotUb) dotUb.className = 'status-dot';
-          if (lblUb) lblUb.innerText = 'GRAFANA (:8883): Waiting Bridge';
-          if (pillUb) { pillUb.className = 'badge-pill warning'; pillUb.innerText = 'SCANNING :8883'; }
+          if (lblUb) lblUb.innerText = 'GRAFANA: Auto-Scan';
+          if (pillUb) { pillUb.className = 'badge-pill warning'; pillUb.innerText = 'AUTO-SCAN :8883'; }
         }
       }
 
-      // Live Instant Insert into SQL Telemetry Table (Continuous Unlimited Stream)
       prependLiveTableRow(data);
 
-      // Update Live Graph
       const timeLabel = new Date().toLocaleTimeString();
       chartLabels.push(timeLabel);
       chartAdcData.push(adc);
@@ -974,15 +1218,16 @@
 
     function buildRowHTML(r) {
       const badgeClass = r.gas_state === 'SAFE' ? 'safe' : (r.gas_state === 'WARNING' ? 'warning' : 'danger');
-      const buzzText = r.buzzer_active ? '<span style="color:#ef4444; font-weight:bold;">SIREN ON</span>' : 'STANDBY';
+      const buzzText = r.buzzer_active ? '<span style="color:#ef4444; font-weight:700;">SIREN ON</span>' : '<span style="color:var(--text-muted);">STANDBY</span>';
       const rowId = r.id !== undefined ? `#${r.id}` : `#${r.total_sql_records || '-'}`;
       const certSerShort = (r.cert_serial || 'VERIFIED').substring(0, 11);
       const certBadge = `<span class="badge-pill safe" title="Serial: ${r.cert_serial || ''} | Sig: ${r.signature_hash || r.signature_short || ''}">🔐 ${certSerShort}</span>`;
+      const shortTime = String(r.timestamp || '').split(' ')[1] || r.timestamp;
       return `
-        <td><span style="color: var(--accent-blue); font-weight: 600;">${rowId}</span></td>
-        <td>${r.timestamp}</td>
-        <td><code>${r.device_id}</code></td>
-        <td><strong>${r.raw_adc}</strong></td>
+        <td><span style="color:var(--accent-cyan); font-weight:600;">${rowId}</span></td>
+        <td title="${r.timestamp}">${shortTime}</td>
+        <td><code style="color:#cbd5e1; font-size:0.73rem;">${r.device_id}</code></td>
+        <td><strong style="color:#fff;">${r.raw_adc}</strong></td>
         <td>${Number(r.voltage).toFixed(2)} V</td>
         <td><span class="badge-pill ${badgeClass}">${r.gas_state}</span></td>
         <td>${certBadge}</td>
@@ -998,7 +1243,6 @@
       if (rowKey === lastRenderedRowKey) return;
       lastRenderedRowKey = rowKey;
 
-      // Clear placeholder "Loading SQL records..." row if present
       if (tbody.children.length === 1 && tbody.children[0].children.length === 1) {
         tbody.innerHTML = '';
       }
@@ -1008,8 +1252,6 @@
       tbody.insertBefore(tr, tbody.firstChild);
     }
 
-    // ===== FETCH ALL TELEMETRY TABLE HISTORY (NO LIMIT) =====
-    let initialHistoryLoaded = false;
     function loadTableHistory() {
       fetch('/api/history')
         .then(res => res.json())
@@ -1018,26 +1260,19 @@
           if (!rows || rows.length === 0) return;
 
           tbody.innerHTML = rows.map(r => `<tr>${buildRowHTML(r)}</tr>`).join('');
-          initialHistoryLoaded = true;
-
           const dbBadge = document.getElementById('totalRecordsBadge');
-          if (dbBadge) dbBadge.innerText = `Total DB Records: ${rows.length.toLocaleString()} (Unlimited)`;
+          if (dbBadge) dbBadge.innerText = `${rows.length.toLocaleString()} Records (Unlimited)`;
         })
         .catch(err => console.log("Table fetch error:", err));
     }
 
-    // ===== SIMULATION & SECURITY ATTACK DEMO TRIGGERS =====
     function simulateData(adc) {
       initAudio();
       fetch('/api/publish', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adc: adc, device: 'gas_sensor01' })
-      })
-      .then(res => res.json())
-      .then(d => {
-        console.log("Simulated:", d);
-      });
+      }).then(res => res.json());
     }
 
     function simulateAttack(mode, fakeAdc) {
@@ -1046,11 +1281,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ adc: fakeAdc, device: 'gas_sensor01', attack_mode: mode })
-      })
-      .then(res => res.json())
-      .then(d => {
-        console.log("Attack Simulation Verdict:", d);
-      });
+      }).then(res => res.json());
     }
 
     function setUbuntuGatewayIp() {
@@ -1064,9 +1295,7 @@
         body: JSON.stringify({ ip: ipVal })
       })
       .then(res => res.json())
-      .then(d => {
-        if (msgUb) msgUb.innerText = d.status || '';
-      });
+      .then(d => { if (msgUb) msgUb.innerText = d.status || ''; });
     }
 
     function triggerUbuntuDemo(mode) {
@@ -1089,10 +1318,8 @@
       window.location.href = '/api/export';
     }
 
-    // ===== REAL-TIME DATA STREAM (SSE / FALLBACK POLLING) =====
     function connectEventStream() {
       if (window.location.protocol === 'file:') {
-        // Fallback polling if file opened directly in browser without server
         loadTableHistory();
         setInterval(() => {
           fetch('http://localhost:5000/api/latest')
@@ -1105,19 +1332,12 @@
 
       const evtSource = new EventSource('/api/stream');
       evtSource.onmessage = function(event) {
-        const data = JSON.parse(event.data);
-        updateDashboardUI(data);
+        updateDashboardUI(JSON.parse(event.data));
       };
 
-      evtSource.onerror = function() {
-        console.warn("SSE stream interrupted, reconnecting...");
-      };
-
-      // Load full unlimited SQL history once at startup; SSE streams every new reading live
       loadTableHistory();
     }
 
-    // Start
     connectEventStream();
   </script>
 </body>
