@@ -266,12 +266,13 @@ current_data = {
     "total_sql_records": 0,
     "gas_ppm": 0.0,
     "ubuntu_connected": False,
-    "ubuntu_target_ip": "192.168.135.152",
+    "ubuntu_target_ip": "192.168.100.19",
     "ubuntu_active_ip": "Auto-Scanning...",
     "ubuntu_mqtt_sent": 0,
     "ubuntu_onem2m_sent": 0,
-    "ubuntu_last_status": "Auto-scanning for ubunturaVM (:8883)...",
-    "ubuntu_grafana_url": "http://192.168.135.152:3000/d/grp3-iot-sec-centre/grp3-iot-security-centre"
+    "ubuntu_last_status": "Auto-scanning Wi-Fi LAN (:8883)...",
+    "ubuntu_grafana_url": "http://192.168.100.19:3000/d/grp3-iot-sec-centre/grp3-iot-security-centre",
+    "local_wifi_ip": "127.0.0.1"
 }
 
 sse_clients = []
@@ -730,6 +731,28 @@ def get_local_ipv4_set():
     return local_ips
 
 
+def get_preferred_wifi_ip() -> str:
+    """Returns the active Wi-Fi / LAN IPv4 address (e.g. 192.168.100.9), ignoring VMware VMnet8 and VPN virtual adapters."""
+    all_ips = [
+        ip for ip in get_local_ipv4_set()
+        if not ip.startswith(("127.", "0.", "169.254.", "192.168.152.", "10.8."))
+    ]
+    # Try default outbound route socket first
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("192.168.100.1", 80))
+        routed = s.getsockname()[0]
+        s.close()
+        if routed and not routed.startswith(("127.", "169.254.", "192.168.152.", "10.8.")):
+            return routed
+    except Exception:
+        pass
+    for ip in sorted(all_ips):
+        if ip.startswith(("192.168.", "172.20.", "10.")):
+            return ip
+    return all_ips[0] if all_ips else "127.0.0.1"
+
+
 def discover_ubuntu_gateway_ip():
     """
     Auto-discovers reachable ubunturaVM port 8883 across ANY network (VMware NAT, iPhone/Android Hotspot, ARP peers, or LAN)
@@ -971,11 +994,11 @@ def ubuntu_gateway_worker():
                 if found_ip:
                     connect_ubuntu_mtls_client(found_ip)
                 if not current_data["ubuntu_connected"]:
-                    local_wifi = [ip for ip in get_local_ipv4_set() if not ip.startswith(("127.", "0.", "169.254.", "192.168.152."))]
-                    srv_ip = local_wifi[0] if local_wifi else "127.0.0.1"
+                    srv_ip = get_preferred_wifi_ip()
                     with data_lock:
+                        current_data["local_wifi_ip"] = srv_ip
                         current_data["ubuntu_active_ip"] = "Auto-Scanning..."
-                        current_data["ubuntu_last_status"] = f"Auto-scanning (:8883) | NAT Pull URL: http://{srv_ip}:5000/ubuntu_bridge.py"
+                        current_data["ubuntu_last_status"] = f"Scanning Wi-Fi ({srv_ip}/24 :8883) | Bridge: http://{srv_ip}:5000/ubuntu_bridge.py"
                 time.sleep(3.5)
             else:
                 tick_count += 1
@@ -1041,13 +1064,27 @@ def find_active_sensor_server(current_url):
                 return current_url
     except Exception:
         pass
-    # Auto-scan common iPhone/Android hotspot ranges for port 5000 /api/ubuntu_pull
-    cands = [f"172.20.10.{i}" for i in range(1, 15)]
+    # Auto-scan active Wi-Fi LAN (e.g. 192.168.100.x, 192.168.1.x, 192.168.0.x) & Hotspot (172.20.10.x) for port 5000
+    cands = []
+    try:
+        host_part = current_url.split("://")[-1].split(":")[0]
+        if host_part.count(".") == 3:
+            pref = ".".join(host_part.split(".")[:3])
+            cands.extend([f"{pref}.{i}" for i in range(1, 255)])
+    except Exception:
+        pass
+    for sub in ["192.168.100", "172.20.10"]:
+        limit_i = 15 if sub == "172.20.10" else 255
+        for i in range(1, limit_i):
+            ip = f"{sub}.{i}"
+            if ip not in cands:
+                cands.append(ip)
+
     def probe(ip):
         u = f"http://{ip}:5000"
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            s.settimeout(0.3)
+            s.settimeout(0.28)
             if s.connect_ex((ip, 5000)) != 0:
                 s.close()
                 return None
@@ -1058,7 +1095,7 @@ def find_active_sensor_server(current_url):
         except Exception:
             pass
         return None
-    with concurrent.futures.ThreadPoolExecutor(max_workers=15) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=40) as ex:
         for res in ex.map(probe, cands):
             if res:
                 return res
@@ -1260,9 +1297,10 @@ def api_ubuntu_test():
             connect_ubuntu_mtls_client(found_ip)
 
     if not current_data["ubuntu_connected"]:
+        srv_ip = get_preferred_wifi_ip()
         return jsonify({
             "ok": False,
-            "message": "Jalankan arahan 1-baris dalam terminal Ubuntu: curl -s http://172.20.10.2:5000/ubuntu_bridge.py | python3 -"
+            "message": f"Run in Ubuntu terminal: curl -s http://{srv_ip}:5000/ubuntu_bridge.py | python3 -"
         })
 
     if mode == "SR06_IMPLAUSIBLE":
@@ -1526,6 +1564,7 @@ if __name__ == "__main__":
     load_pki_certificates()
     current_data["cert_serial"] = sensor_cert_info["serial"]
     current_data["cert_valid_until"] = sensor_cert_info["valid_until"]
+    current_data["local_wifi_ip"] = get_preferred_wifi_ip()
 
     init_databases()
     start_mqtt()
@@ -1536,8 +1575,8 @@ if __name__ == "__main__":
     t_ubuntu = threading.Thread(target=ubuntu_gateway_worker, daemon=True)
     t_ubuntu.start()
 
-    print(f"{C_GREEN}[DASHBOARD READY]{C_RESET} Live UI accessible at: http://127.0.0.1:5000")
-    print(f"{C_MAGENTA}[UBUNTU GRAFANA ]{C_RESET} Auto-bridging ESP32 sensor stream -> ubunturaVM (:8883 mTLS / :8443 oneM2M) using CN=gas_node_01")
+    print(f"{C_GREEN}[DASHBOARD READY]{C_RESET} Local UI : http://127.0.0.1:5000  |  Wi-Fi LAN UI : http://{current_data['local_wifi_ip']}:5000")
+    print(f"{C_MAGENTA}[UBUNTU GRAFANA ]{C_RESET} Auto-bridging on Wi-Fi {current_data['local_wifi_ip']}/24 (Pull URL: http://{current_data['local_wifi_ip']}:5000/ubuntu_bridge.py)")
     print(f"{C_CYAN}[CERT VERIFIER ]{C_RESET} Enforcing X.509 + ECDSA-SHA256 signature validation on all sensor values...\n")
 
     app.run(host="0.0.0.0", port=5000, debug=False, threaded=True)
